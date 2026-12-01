@@ -20,9 +20,9 @@ import Testing
 
     let zoom = CallApp.named("us.zoom.xos")!
 
-    @Test mutating func twoWayAudioForFiveSecondsIsACall() {
+    @Test mutating func twoWayAudioForASecondAndAHalfIsACall() {
         let events = run([Self.client("us.zoom.xos")], from: 0, to: 10)
-        #expect(events.map(\.0) == [6])
+        #expect(events.map(\.0) == [2]) // first sample after 1.5 s (samples here are 2 s apart)
         #expect(events.map(\.1) == [.started(zoom)])
     }
 

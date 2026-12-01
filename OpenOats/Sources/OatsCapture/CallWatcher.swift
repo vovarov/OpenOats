@@ -14,7 +14,7 @@ public final class CallWatcher: @unchecked Sendable {
     private var sampling = false
     private var running = false
     private lazy var listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.wake() }
-    private static let interval: TimeInterval = 2
+    private static let interval: TimeInterval = 1
 
     public init(onEvent: @escaping @Sendable (CallEvent) -> Void) { self.onEvent = onEvent }
 

@@ -79,6 +79,11 @@ struct MenuView: View {
                 }
             }
             startStop(recording: false)
+            if let problem = model.recordError {
+                Label(problem, systemImage: "exclamationmark.triangle.fill")
+                    .font(Theme.meta).foregroundStyle(Theme.attention).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("menu.recordError")
+            }
         }
     }
 

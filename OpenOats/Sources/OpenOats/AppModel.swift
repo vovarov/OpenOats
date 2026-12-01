@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import OatsCapture
 import OatsCore
 import UniformTypeIdentifiers
@@ -126,11 +127,34 @@ final class AppModel: ObservableObject {
     func watchCalls() {
         if settings.load().askToRecordCalls, ProcessInfo.processInfo.environment["OATS_FAKE_CAPTURE"] != "1" {
             callWatcher.start()
+            watchZoomMeetings(true)
         } else {
             callWatcher.stop()
+            watchZoomMeetings(false)
             CallPrompt.withdraw(calls)
             calls = []
         }
+    }
+
+    /// Zoom starts its meeting process (`us.zoom.CptHost`) the moment you join, before any audio flows; the audio
+    /// signal the Call watcher waits for comes seconds later. Seeing that process start is an instant Zoom Call.
+    private var zoomObserver: NSKeyValueObservation?
+    private var zoomMeeting = false
+    static let zoomMeetingProcess = "us.zoom.CptHost"
+
+    private func watchZoomMeetings(_ on: Bool) {
+        zoomObserver = nil
+        guard on else { return zoomMeeting = false }
+        zoomObserver = NSWorkspace.shared.observe(\.runningApplications, options: [.initial, .new]) { _, _ in
+            Task { @MainActor in AppModel.shared.zoomMeetingChanged() }
+        }
+    }
+
+    private func zoomMeetingChanged() {
+        let inMeeting = NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == Self.zoomMeetingProcess }
+        guard inMeeting != zoomMeeting, let zoom = CallApp.of("us.zoom.xos") else { return }
+        zoomMeeting = inMeeting
+        handle(inMeeting ? .started(zoom) : .ended(zoom))
     }
 
     /// Records a Call from its prompt or the menu, if it is still on.
@@ -155,6 +179,10 @@ final class AppModel: ObservableObject {
             // One prompt per Call, and none while recording: a Call that was recorded, or answered, isn't asked again.
             if recorder == nil { CallPrompt.post(call) }
         case let .ended(call):
+            // While Zoom's meeting process runs, the meeting is on, even if Zoom let go of the mic for a while.
+            if zoomMeeting, call.id == "us.zoom.xos", NSWorkspace.shared.runningApplications.contains(where: {
+                $0.bundleIdentifier == Self.zoomMeetingProcess
+            }) { return }
             calls.removeAll { $0 == call }
             CallPrompt.withdraw([call])
             guard call == recordingCall, recorder != nil else { return }
@@ -165,8 +193,21 @@ final class AppModel: ObservableObject {
 
     func toggleRecording() { recorder == nil ? start() : stop() }
 
+    /// Why the last recording couldn't start, shown in the menu bar panel until the next start.
+    @Published private(set) var recordError: String?
+
+    /// The capture error, plus what to do when it's a missing permission.
+    static func explain(_ error: Error) -> String {
+        let text = error.localizedDescription
+        if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized {
+            return "Cashew can't use the microphone. Allow it in Settings → General → Permissions. (\(text))"
+        }
+        return text
+    }
+
     func start() {
         guard recorder == nil else { return }
+        recordError = nil
         do {
             // `OATS_FAKE_CAPTURE=1` (UI smoke suite): a test tone instead of the mic and system audio.
             let source: any CaptureSource = ProcessInfo.processInfo.environment["OATS_FAKE_CAPTURE"] == "1" ? ToneSource()
@@ -180,7 +221,8 @@ final class AppModel: ObservableObject {
                 LiveSession.shared.start(folder)
             }
         } catch {
-            Notifier.post("Couldn't start recording", error.localizedDescription)
+            recordError = Self.explain(error)
+            Notifier.post("Couldn't start recording", recordError ?? "")
         }
     }
 

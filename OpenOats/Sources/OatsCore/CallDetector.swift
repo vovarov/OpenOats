@@ -79,7 +79,8 @@ public enum CallEvent: Sendable, Equatable {
 /// so a camera alone never prompts. It ends when that app has left the mic alone for `endAfter` seconds, so a device switch or a breakout
 /// room doesn't split one Call into two.
 public struct CallDetector: Sendable {
-    public var confirmAfter: TimeInterval = 5
+    /// Short, so the prompt comes about as fast as the call starts; long enough to skip a mic blip.
+    public var confirmAfter: TimeInterval = 1.5
     public var endAfter: TimeInterval = 20
     private var candidates: [CallApp: Date] = [:]
     private var calls: [CallApp: Date] = [:] // → last time the app held the mic

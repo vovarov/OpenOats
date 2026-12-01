@@ -56,11 +56,15 @@ enum MenuBarClicks {
         @objc func click(_ sender: Any?) {
             do {
                 let event = NSApp.currentEvent
-                if event?.type == .rightMouseUp || event?.modifierFlags.contains(.option) == true || event?.modifierFlags.contains(.control) == true {
-                    MenuBarClicks.openPanel(sender)
-                } else {
-                    AppModel.shared.toggleRecording()
+                let menuOnly = event?.type == .rightMouseUp || event?.modifierFlags.contains(.option) == true
+                    || event?.modifierFlags.contains(.control) == true
+                // A plain click starts recording when idle; either way the panel opens, so you see the recording (and
+                // its Stop button) or why it couldn't start. Stopping is a deliberate click on Stop, never a stray one.
+                if !menuOnly, AppModel.shared.recorder == nil {
+                    // A Call on: record it, so the recording stops when the Call ends.
+                    if let call = AppModel.shared.calls.last { AppModel.shared.record(call) } else { AppModel.shared.start() }
                 }
+                MenuBarClicks.openPanel(sender)
             }
         }
     }

@@ -7,7 +7,7 @@ func notesCommand(_ meeting: String) async throws -> String {
     let store = SettingsStore()
     guard store.load().notes.type != .none else { throw CLIError("No Notes backend is set. Choose one in Settings > AI.") }
     try Processing.prepareNotes(folder)
-    let status = try await Processing.run(folder, options: store.processingOptions())
+    let status = try await Processing.run(folder, options: store.processingOptions(for: folder))
     if let error = status.lastError { throw CLIError(error) }
     return try String(contentsOfFile: status.meetingFile ?? "", encoding: .utf8)
 }

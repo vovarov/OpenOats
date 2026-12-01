@@ -29,6 +29,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var calls: [CallApp] = []
     /// The Call a recording was started for; the recording stops when that Call ends.
     private var recordingCall: CallApp?
+    /// The Context picked in the menu for the current or next recording; nil = Auto (rules, then the default).
+    /// Goes back to Auto after each recording.
+    @Published var chosenContext: String?
     private lazy var callWatcher: CallWatcher = CallWatcher { event in Task { @MainActor in AppModel.shared.handle(event) } }
     private lazy var processing: ProcessingQueue = ProcessingQueue(store: store) { folder in await AppModel.shared.runChild(folder) }
     private var child: Process?
@@ -46,6 +49,7 @@ final class AppModel: ObservableObject {
         Migration.runIfNeeded(settings)
         for meeting in store.recoverInterruptedMeetings() {
             nameFromCalendar(meeting.folder)
+            if (try? meeting.folder.readStatus())?.context == nil { assignContext(meeting.folder, callApp: nil, chosen: nil) }
             Notifier.post(meeting.message, "Its Meeting file will be marked as interrupted.", meeting: meeting.folder.id)
         }
         Task {
@@ -148,13 +152,36 @@ final class AppModel: ObservableObject {
 
     func stop() {
         guard let recorder else { return }
+        let call = recordingCall, chosen = chosenContext
         self.recorder = nil
         startedAt = nil
         lowDiskSpace = nil
         recordingCall = nil
+        chosenContext = nil
         do { try recorder.stop() } catch { Notifier.post("The recording didn't close cleanly", error.localizedDescription) }
         nameFromCalendar(recorder.folder)
+        assignContext(recorder.folder, callApp: call?.id, chosen: chosen)
         enqueue(recorder.folder)
+    }
+
+    /// Puts a just-recorded Meeting in its Context before Processing: the one picked in the menu, else the first whose
+    /// rules match the calendar event or the Call's app, else the default Context.
+    private func assignContext(_ folder: MeetingFolder, callApp: String?, chosen: String?) {
+        let s = settings.load()
+        guard !s.contexts.isEmpty, let status = try? folder.readStatus() else { return }
+        let end = max(status.endedAt ?? Date(), status.startedAt.addingTimeInterval(1))
+        let title = CalendarTitles.title(for: DateInterval(start: status.startedAt, end: end)) ?? status.title
+        try? folder.assign(s.pickContext(chosen: chosen, calendarTitle: title, callApp: callApp), settings: s)
+    }
+
+    /// Moves a Meeting to another Context: the Notes are written again with its prompt, and the Meeting file moves to
+    /// its folder. The Transcript is kept (a language change doesn't re-transcribe; the audio may be gone).
+    func move(_ entry: MeetingEntry, to contextID: String?) throws {
+        guard let folder = entry.folder, !entry.isBusy else { return }
+        let s = settings.load()
+        try folder.assign(s.context(id: contextID), settings: s)
+        try folder.prepareForNewContext()
+        enqueue(folder)
     }
 
     /// With "Name Meetings from your calendar" on, titles a just-recorded Meeting after the event it was part of,
@@ -188,6 +215,8 @@ final class AppModel: ObservableObject {
             throw CocoaError(.fileReadUnsupportedScheme, userInfo: [NSLocalizedDescriptionKey: "Drop a single audio file to import it."])
         }
         let folder = try store.importAudio([url], language: settings.load().meetingLanguage)
+        let s = settings.load()
+        try? folder.assign(s.pickContext(chosen: chosenContext, calendarTitle: nil, callApp: nil), settings: s)
         enqueue(folder)
         selection = folder.id
     }
@@ -206,6 +235,8 @@ final class AppModel: ObservableObject {
             }
             Notifier.post("Recording stopped", reason)
             nameFromCalendar(folder)
+            assignContext(folder, callApp: nil, chosen: chosenContext)
+            chosenContext = nil
             enqueue(folder)
         }
     }

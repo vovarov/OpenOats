@@ -12,6 +12,8 @@ public struct MeetingEntry: Identifiable, Sendable, Equatable {
     public var state: State
     public var folder: MeetingFolder?
     public var meetingFile: URL?
+    /// The Meeting's `MeetingContext` id.
+    public var context: String?
 
     /// Mic, System or mixed track files kept in the Meeting folder.
     public var audioFiles: [URL] { folder.map { f in Track.allCases.flatMap { f.trackFiles($0) } } ?? [] }
@@ -37,7 +39,7 @@ extension MeetingStore {
                 id: folder.id, title: file.flatMap { MeetingFileHeader(url: $0)?.title } ?? status.title
                     ?? MeetingFileWriter.fallbackTitle(status.startedAt),
                 date: status.startedAt, duration: status.length,
-                state: state, folder: folder, meetingFile: file)
+                state: state, folder: folder, meetingFile: file, context: status.context)
         }
         let owned = Set(entries.compactMap { $0.meetingFile?.resolvingSymlinksInPath().path })
         let files = (try? FileManager.default.contentsOfDirectory(at: notesFolder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []

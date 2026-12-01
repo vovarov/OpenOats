@@ -151,7 +151,7 @@ let isVocabularyRequest: @Sendable (String) -> Bool = { $0.contains("JSON array"
         #expect(settings.transcription.type == .onDevice)
         #expect(settings.notes.type == .none)
         #expect(settings.language == nil && !settings.meetingLanguage.isEmpty)
-        #expect(settings.notesPrompt == nil && settings.vocabulary.isEmpty && !settings.deleteAudioAfterProcessing)
+        #expect(settings.notesPrompt == nil && settings.vocabulary.isEmpty && settings.deleteAudioAfterProcessing)
         #expect(settings.notesFolder.path.hasSuffix("Documents/OpenOats"))
     }
 

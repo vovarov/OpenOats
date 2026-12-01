@@ -22,6 +22,8 @@ public struct MeetingStatus: Codable, Sendable, Equatable {
     public var meetingFileHash: String?
     /// Set by Rename or from the calendar event at Stop; wins over the Notes title when the Meeting file is written again.
     public var title: String?
+    /// The `MeetingContext` id; nil = the global Settings.
+    public var context: String?
 
     public init(state: State, startedAt: Date, language: String? = nil) {
         self.state = state

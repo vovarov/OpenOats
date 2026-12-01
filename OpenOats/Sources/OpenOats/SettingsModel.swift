@@ -107,6 +107,16 @@ final class SettingsModel: ObservableObject {
         if panel.runModal() == .OK, let url = panel.url { settings.notesFolder = url }
     }
 
+    /// A folder picker for a Context's notes folder; nil when cancelled.
+    func chooseFolder(start: URL?) -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = start ?? settings.notesFolder
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
     /// The next ⌃/⌥/⌘ shortcut becomes the hotkey; Esc cancels. The old one is off meanwhile so it can be pressed again.
     func recordHotkey() {
         recordingHotkey = true

@@ -8,11 +8,12 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             GeneralTab(model: model).tabItem { Label("General", systemImage: "gearshape") }
+            ContextsTab(model: model).tabItem { Label("Contexts", systemImage: "folder") }
             AITab(model: model).tabItem { Label("AI", systemImage: "sparkles") }
             AdvancedTab(model: model).tabItem { Label("Advanced", systemImage: "slider.horizontal.3") }
         }
         .accessibilityIdentifier("settings.tabView")
-        .frame(width: 540, height: 480)
+        .frame(width: 560, height: 560)
     }
 }
 

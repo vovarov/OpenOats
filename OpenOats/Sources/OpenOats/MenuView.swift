@@ -21,6 +21,7 @@ struct MenuView: View {
                 }
             }
             .padding(Theme.s4)
+            contextPicker
             if let free = model.lowDiskSpace {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.s2) {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.attention)
@@ -51,6 +52,20 @@ struct MenuView: View {
         .animation(Theme.gentle, value: model.recorder == nil)
         .animation(Theme.gentle, value: model.queue.map(\.id))
         .animation(Theme.gentle, value: model.lowDiskSpace == nil)
+    }
+
+    /// The Context of the current (or next) recording; Auto lets the rules decide at Stop.
+    @ViewBuilder private var contextPicker: some View {
+        let contexts = model.settings.load().contexts
+        if !contexts.isEmpty {
+            Picker("Context", selection: $model.chosenContext) {
+                Text("Auto").tag(String?.none)
+                ForEach(contexts) { Text($0.name).tag(String?.some($0.id)) }
+            }
+            .font(Theme.meta)
+            .padding([.horizontal, .bottom], Theme.s4)
+            .accessibilityIdentifier("menu.context")
+        }
     }
 
     private var idle: some View {

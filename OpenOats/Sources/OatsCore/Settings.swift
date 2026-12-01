@@ -11,13 +11,18 @@ public struct Settings: Codable, Sendable, Equatable {
     public var notes = NotesConfig(type: .none)
     /// nil = `NotesWriter.defaultPrompt` (Reset sets it back to nil).
     public var notesPrompt: String?
-    public var deleteAudioAfterProcessing = false
+    /// On by default: the Meeting file is what's kept; audio of other people isn't left on disk.
+    public var deleteAudioAfterProcessing = true
     /// Meeting detection: a "Record this meeting?" prompt when a Call starts.
     public var askToRecordCalls = true
     /// `CallApp` ids the user said not to ask about again.
     public var ignoredCallApps: [String] = []
     /// Name Meetings after the calendar event they happened in. nil until the user chooses, so the app can offer it once.
     public var titleFromCalendar: Bool?
+    /// Contexts in rule order: the first whose rules match a recording wins (Contexts.swift).
+    public var contexts: [MeetingContext] = []
+    /// The Context of a recording no rule matches; nil = the global Settings.
+    public var defaultContext: String?
 
     public init() {}
 
@@ -30,10 +35,12 @@ public struct Settings: Codable, Sendable, Equatable {
         transcription = try c.decodeIfPresent(TranscriptionConfig.self, forKey: .transcription) ?? d.transcription
         notes = try c.decodeIfPresent(NotesConfig.self, forKey: .notes) ?? d.notes
         notesPrompt = try c.decodeIfPresent(String.self, forKey: .notesPrompt)
-        deleteAudioAfterProcessing = try c.decodeIfPresent(Bool.self, forKey: .deleteAudioAfterProcessing) ?? false
+        deleteAudioAfterProcessing = try c.decodeIfPresent(Bool.self, forKey: .deleteAudioAfterProcessing) ?? d.deleteAudioAfterProcessing
         askToRecordCalls = try c.decodeIfPresent(Bool.self, forKey: .askToRecordCalls) ?? true
         ignoredCallApps = try c.decodeIfPresent([String].self, forKey: .ignoredCallApps) ?? []
         titleFromCalendar = try c.decodeIfPresent(Bool.self, forKey: .titleFromCalendar)
+        contexts = try c.decodeIfPresent([MeetingContext].self, forKey: .contexts) ?? []
+        defaultContext = try c.decodeIfPresent(String.self, forKey: .defaultContext)
     }
 
     /// The language a new Meeting is recorded in.

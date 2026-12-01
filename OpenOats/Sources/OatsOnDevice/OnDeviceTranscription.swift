@@ -9,10 +9,12 @@ import WhisperKit
 public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Sendable {
     public enum Model: String, Sendable { case parakeet = "parakeet-tdt-v3", whisper = "whisper-large-v3-turbo" }
 
-    /// Languages Parakeet v3 handles (NVIDIA parakeet-tdt-0.6b-v3 model card).
+    /// Languages Parakeet v3 handles (NVIDIA parakeet-tdt-0.6b-v3 model card), minus Spanish: on real Spanish
+    /// recordings Parakeet drifted into English mid-sentence ("in los laterales", "and the elevación") where Whisper
+    /// large-v3-turbo was clean, so Spanish goes to Whisper.
     static let parakeetLanguages: Set<String> = [
         "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it",
-        "lv", "lt", "mt", "pl", "pt", "ro", "ru", "sk", "sl", "es", "sv", "uk",
+        "lv", "lt", "mt", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk",
     ]
     static let whisperVariant = "large-v3-v20240930"
     static let whisperRepo = "argmaxinc/whisperkit-coreml"

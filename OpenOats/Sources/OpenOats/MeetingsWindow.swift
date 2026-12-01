@@ -155,6 +155,18 @@ struct MeetingsWindow: View {
         Divider()
         if case .needsAttention = entry.state { Button("Retry") { retry(entry) } }
         Button("Re-process") { perform { try model.reprocess(entry) } }.disabled(entry.folder == nil || audio.isEmpty || busy)
+        let contexts = model.settings.load().contexts
+        if !contexts.isEmpty {
+            Menu("Move to Context") {
+                ForEach(contexts) { context in
+                    Button(entry.context == context.id ? "✓ \(context.name)" : context.name) {
+                        perform { try model.move(entry, to: context.id) }
+                    }
+                    .disabled(entry.context == context.id)
+                }
+            }
+            .disabled(entry.folder == nil || busy)
+        }
         Divider()
         Button("Delete…", role: .destructive) { deleting = entry }.disabled(busy)
     }

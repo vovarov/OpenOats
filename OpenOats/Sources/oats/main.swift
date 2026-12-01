@@ -81,8 +81,13 @@ do {
         // Retry an unfinished Meeting, or re-process a done one (needs its kept audio). Prints the Meeting file path.
         // The app runs this as its Processing child, one Meeting at a time.
         args.removeFirst()
-        let options = processingOptions(&args)
+        let folderOverride = args.contains("--notes-folder")
+        var options = processingOptions(&args)
         guard args.count == 1, let folder = meetingStore.folder(id: args[0]) else { throw CLIError("No Meeting \(args.joined()).") }
+        // The Meeting's Context decides its notes folder (unless --notes-folder), prompt and vocabulary.
+        let contextual = settings.processingOptions(for: folder)
+        if !folderOverride { options.notesFolder = contextual.notesFolder }
+        options.notesStep = contextual.notesStep
         if try folder.readStatus().state == .done { try Processing.prepareReprocess(folder) }
         print(try await run(folder, options))
     case ("download", 1): try await OnDeviceTranscription(language: settings.load().language).download() // onboarding

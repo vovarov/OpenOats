@@ -28,6 +28,16 @@ public struct Notes: Codable, Sendable, Equatable {
 public typealias NotesStep = @Sendable (_ turns: [Turn], _ backend: any NotesBackend) async throws -> Notes
 
 extension Array where Element == Turn {
+    /// The Transcript with "You" replaced by the recorder's name (team Contexts); unchanged for nil.
+    func named(_ recorder: String?) -> [Turn] {
+        guard let recorder else { return self }
+        return map { turn in
+            var turn = turn
+            if turn.speaker == "You" { turn.speaker = recorder }
+            return turn
+        }
+    }
+
     /// `[HH:MM:SS] You: text` lines, the Transcript as plain text for a Notes backend.
     public var plainText: String {
         map { "[\(MeetingFileWriter.timestamp($0.start))] \($0.speaker.map { "\($0): " } ?? "")\($0.text)" }
@@ -45,6 +55,10 @@ public struct ProcessingOptions: Sendable {
     public var notesFolder: URL
     /// false deletes the tracks once the Meeting file exists; true compresses them to `.m4a`.
     public var keepAudio: Bool
+    /// The Meeting's Context name, written as `context:` in the Meeting file.
+    public var contextName: String?
+    /// Team Contexts: the recorder's name, used instead of "You" in the Notes and the Meeting file (`recorded_by:`).
+    public var recorderName: String?
 
     public init(transcription: any TranscriptionBackend, notes: (any NotesBackend)? = nil,
                 notesStep: @escaping NotesStep = Processing.defaultNotesStep, notesFolder: URL, keepAudio: Bool = true) {
@@ -117,7 +131,7 @@ public enum Processing {
                 try folder.writeCheckpoint("transcript", turns)
                 status = try folder.updateStatus { $0.completedSteps.append(.merge) }
             }
-            let turns = folder.readCheckpoint("transcript", as: [Turn].self) ?? []
+            let turns = (folder.readCheckpoint("transcript", as: [Turn].self) ?? []).named(options.recorderName)
             if !status.completedSteps.contains(.notes) {
                 var name: String?
                 if let backend = options.notes {
@@ -177,7 +191,9 @@ public enum Processing {
         let content = MeetingFileWriter.Content(
             meetingID: folder.id, title: title, startedAt: status.startedAt, duration: status.length ?? 60,
             language: status.language, engine: status.transcriptionBackend, interrupted: status.interrupted,
-            notes: notes?.markdown, turns: notes?.turns ?? turns, defaultSpeaker: folder.isMixed ? "Speaker" : "You"
+            notes: notes?.markdown, turns: notes?.turns ?? turns,
+            defaultSpeaker: folder.isMixed ? "Speaker" : options.recorderName ?? "You",
+            context: options.contextName, recordedBy: options.recorderName
         )
         let data = Data(MeetingFileWriter.markdown(content).utf8)
         let fm = FileManager.default

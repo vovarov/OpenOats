@@ -10,6 +10,7 @@ struct ContextsTab: View {
     var body: some View {
         Form {
             Section {
+                TextField("Your name", text: $model.settings.userName.orEmpty, prompt: Text("as the team knows you, e.g. Vova"))
                 Picker("Default Context", selection: $model.settings.defaultContext) {
                     Text("None (global settings)").tag(String?.none)
                     ForEach(model.settings.contexts) { Text($0.name).tag(String?.some($0.id)) }
@@ -36,9 +37,22 @@ private struct ContextSection: View {
 
     private var index: Int? { model.settings.contexts.firstIndex { $0.id == context.id } }
 
+    /// Whether the notes folder is in a git clone; team Meetings are committed and pushed there.
+    private var teamStatus: String {
+        guard let folder = context.notesFolder else { return "Choose a notes folder inside your clone of the team repo." }
+        guard let repo = TeamSync.repoRoot(of: folder) else {
+            return "This folder isn't in a git clone. Clone the team repo and choose a folder inside it."
+        }
+        return "Meetings are committed and pushed to \(repo.lastPathComponent). Your name replaces \"You\"."
+    }
+
     var body: some View {
         Section {
             TextField("Name", text: $context.name)
+            Toggle("Team Context (shared with git)", isOn: $context.shared)
+            if context.shared {
+                Text(teamStatus).font(.caption).foregroundStyle(.secondary)
+            }
             LabeledContent("Notes folder") {
                 HStack {
                     Text(context.notesFolder?.path(percentEncoded: false) ?? "Global folder")

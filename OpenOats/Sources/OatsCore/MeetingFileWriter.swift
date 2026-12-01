@@ -15,6 +15,9 @@ enum MeetingFileWriter {
         var turns: [Turn]
         /// The participant when nobody spoke (`participants` must not be empty): `You`, or `Speaker` for a mixed import.
         var defaultSpeaker: String
+        /// The Meeting's Context name and, in team Contexts, who recorded it.
+        var context: String? = nil
+        var recordedBy: String? = nil
     }
 
     /// `YYYY-MM-DD-HHMM` at the start of a Meeting file name (2.0 and 1.x).
@@ -40,6 +43,8 @@ enum MeetingFileWriter {
         if let language = c.language { lines.append("language: \(language)") }
         if let engine = c.engine { lines.append("engine: \(engine)") }
         if c.interrupted { lines.append("interrupted: true") }
+        if let context = c.context { lines.append("context: \(quote(context))") }
+        if let recordedBy = c.recordedBy { lines.append("recorded_by: \(quote(recordedBy))") }
         lines += ["x_openoats_meeting: \(quote(c.meetingID))", "---", "", "# \(title)", ""]
         if let notes = c.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
             lines += [notes, ""]

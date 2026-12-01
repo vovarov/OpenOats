@@ -17,9 +17,13 @@ public struct MeetingContext: Codable, Sendable, Equatable, Hashable, Identifiab
     public var titleKeywords: [String] = []
     /// `CallApp` ids (bundle ids); a recording started for a Call in one of these apps picks this Context.
     public var callApps: [String] = []
+    /// A team Context: its notes folder is inside a git clone of the team's repo. Meeting files carry the recorder's
+    /// name instead of "You", and each one is committed and pushed (TeamSync.swift).
+    public var shared = false
 
     public init(id: String = UUID().uuidString, name: String, notesFolder: URL? = nil, language: String? = nil,
-                notesPrompt: String? = nil, vocabulary: [String] = [], titleKeywords: [String] = [], callApps: [String] = []) {
+                notesPrompt: String? = nil, vocabulary: [String] = [], titleKeywords: [String] = [], callApps: [String] = [],
+                shared: Bool = false) {
         self.id = id
         self.name = name
         self.notesFolder = notesFolder
@@ -28,6 +32,7 @@ public struct MeetingContext: Codable, Sendable, Equatable, Hashable, Identifiab
         self.vocabulary = vocabulary
         self.titleKeywords = titleKeywords
         self.callApps = callApps
+        self.shared = shared
     }
 
     public init(from decoder: Decoder) throws {
@@ -40,6 +45,7 @@ public struct MeetingContext: Codable, Sendable, Equatable, Hashable, Identifiab
         vocabulary = try c.decodeIfPresent([String].self, forKey: .vocabulary) ?? []
         titleKeywords = try c.decodeIfPresent([String].self, forKey: .titleKeywords) ?? []
         callApps = try c.decodeIfPresent([String].self, forKey: .callApps) ?? []
+        shared = try c.decodeIfPresent(Bool.self, forKey: .shared) ?? false
     }
 
     /// True when the calendar title contains one of the keywords, or the Call's app is one of `callApps`.
@@ -82,13 +88,18 @@ extension Settings {
 }
 
 extension SettingsStore {
-    /// `processingOptions()` with the Meeting's Context applied: its notes folder, prompt and vocabulary.
+    /// `processingOptions()` with the Meeting's Context applied: its notes folder, prompt and vocabulary, and for a
+    /// team Context the recorder's name in place of "You".
     public func processingOptions(contextID: String?) -> ProcessingOptions {
         let s = load()
         let r = s.resolve(contextID: contextID)
         var options = processingOptions()
         options.notesFolder = r.notesFolder
         options.notesStep = NotesWriter.step(prompt: r.notesPrompt ?? NotesWriter.defaultPrompt, vocabulary: r.vocabulary)
+        options.contextName = r.context?.name
+        if r.context?.shared == true, let name = s.userName?.trimmingCharacters(in: .whitespaces), !name.isEmpty {
+            options.recorderName = name
+        }
         return options
     }
 

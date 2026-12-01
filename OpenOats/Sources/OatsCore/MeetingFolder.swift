@@ -24,6 +24,8 @@ public struct MeetingStatus: Codable, Sendable, Equatable {
     public var title: String?
     /// The `MeetingContext` id; nil = the global Settings.
     public var context: String?
+    /// Team Contexts: why the last commit or push of the Meeting file failed (nil once it went through).
+    public var syncError: String?
 
     public init(state: State, startedAt: Date, language: String? = nil) {
         self.state = state

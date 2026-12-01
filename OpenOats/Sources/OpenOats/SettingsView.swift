@@ -41,6 +41,15 @@ struct GeneralTab: View {
                     if model.hotkey != nil, !model.recordingHotkey { Button("Turn Off") { model.hotkey = nil } }
                 }
             }
+            LabeledContent("Dictation hotkey") {
+                HStack {
+                    Text(model.recordingDictationHotkey ? "Press a shortcut…" : model.dictationHotkey?.label ?? "Off").foregroundStyle(.secondary)
+                    Button(model.recordingDictationHotkey ? "Cancel" : "Change…") {
+                        model.recordingDictationHotkey ? model.endHotkeyRecording() : model.recordHotkey(for: .dictation)
+                    }
+                    if model.dictationHotkey != nil, !model.recordingDictationHotkey { Button("Turn Off") { model.dictationHotkey = nil } }
+                }
+            }
             Section {
                 Toggle("Ask to record when a call starts", isOn: $model.settings.askToRecordCalls)
                     .accessibilityIdentifier("settings.askToRecordCalls")

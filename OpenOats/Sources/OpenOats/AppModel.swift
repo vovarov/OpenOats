@@ -58,6 +58,27 @@ final class AppModel: ObservableObject {
         }
         watchCalls()
         watchSleep()
+        startTeamSync()
+    }
+
+    /// Team Contexts: pull teammates' Meetings and push any of ours still waiting, now and every 10 minutes.
+    private var teamSyncTimer: Timer?
+
+    private func startTeamSync() {
+        syncTeamRepos()
+        teamSyncTimer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { _ in
+            Task { @MainActor in AppModel.shared.syncTeamRepos() }
+        }
+    }
+
+    func syncTeamRepos() {
+        let s = settings.load()
+        let folders = s.contexts.filter(\.shared).map { s.resolve(contextID: $0.id).notesFolder }
+        guard !folders.isEmpty else { return }
+        Task.detached(priority: .background) {
+            let repos = Set(folders.compactMap(TeamSync.repoRoot(of:)))
+            for repo in repos { try? TeamSync.sync(repo) }
+        }
     }
 
     /// Closing the lid (or any sleep) ends the recording, and the Meeting is processed like any other: the `oats`
@@ -306,7 +327,12 @@ final class AppModel: ObservableObject {
         switch status?.state {
         case .done:
             let name = status?.meetingFile.map { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent } ?? ""
-            Notifier.post("Meeting file ready", name, meeting: folder.id)
+            if let syncError = status?.syncError {
+                Notifier.post("Saved, but not shared with the team", "\(name): \(syncError) It will be pushed on the next sync.",
+                              meeting: folder.id)
+            } else {
+                Notifier.post("Meeting file ready", name, meeting: folder.id)
+            }
         case .needsAttention: Notifier.post("A Meeting needs attention", status?.lastError ?? "", meeting: folder.id)
         case .processing where !folder.isBusy: fail(folder, "Processing stopped unexpectedly.")
         default: break // deleted, or another OpenOats (the CLI) is processing it

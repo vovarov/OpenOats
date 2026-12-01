@@ -11,6 +11,7 @@ usage: oats transcribe <audio> [<system-audio>] [--language <code>] > meeting.md
        oats recover [--notes-folder <dir>]
        oats download
        oats calls
+       oats dictate [--language <code>] < audio.pcm
 """
 
 /// `OATS_APP_CHILD=1`: run as the app's Processing child. API keys come on stdin (JSON account → key), so it never
@@ -89,7 +90,9 @@ do {
         if !folderOverride { options.notesFolder = contextual.notesFolder }
         options.notesStep = contextual.notesStep
         if try folder.readStatus().state == .done { try Processing.prepareReprocess(folder) }
-        print(try await run(folder, options))
+        let file = try await run(folder, options)
+        TeamSync.publishIfShared(folder, settings: settings.load(), notesFolder: options.notesFolder)
+        print(file)
     case ("download", 1): try await OnDeviceTranscription(language: settings.load().language).download() // onboarding
     case ("notes", 2): print(try await notesCommand(args[1]), terminator: "")
     case ("recover", _):
@@ -103,6 +106,9 @@ do {
         let source: any CaptureSource = args.contains("--fake-source") ? ToneSource() : LiveCapture(onProblem: log)
         try await recordCommand(source: source, seconds: seconds, language: settings.load().meetingLanguage, options: options)
     case ("calls", 1): callsCommand()
+    case ("dictate", 1...3):
+        let language = args.firstIndex(of: "--language").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+        print(try await dictateCommand(language: language), terminator: "")
     default:
         FileHandle.standardError.write(Data("\(usage)\n".utf8))
         exit(2)

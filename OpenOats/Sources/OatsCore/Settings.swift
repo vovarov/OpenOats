@@ -23,6 +23,8 @@ public struct Settings: Codable, Sendable, Equatable {
     public var contexts: [MeetingContext] = []
     /// The Context of a recording no rule matches; nil = the global Settings.
     public var defaultContext: String?
+    /// The user's name as the team knows it; replaces "You" in team Contexts' Meeting files.
+    public var userName: String?
 
     public init() {}
 
@@ -41,6 +43,7 @@ public struct Settings: Codable, Sendable, Equatable {
         titleFromCalendar = try c.decodeIfPresent(Bool.self, forKey: .titleFromCalendar)
         contexts = try c.decodeIfPresent([MeetingContext].self, forKey: .contexts) ?? []
         defaultContext = try c.decodeIfPresent(String.self, forKey: .defaultContext)
+        userName = try c.decodeIfPresent(String.self, forKey: .userName)
     }
 
     /// The language a new Meeting is recorded in.

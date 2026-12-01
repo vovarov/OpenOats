@@ -20,7 +20,11 @@ final class SettingsModel: ObservableObject {
         }
     }
     @Published var hotkey = Hotkey.saved { didSet { Hotkey.saved = hotkey } }
-    @Published private(set) var recordingHotkey = false
+    @Published var dictationHotkey = Hotkey.dictation { didSet { Hotkey.dictation = dictationHotkey } }
+    /// Which hotkey the next shortcut press sets, while Change… is waiting.
+    @Published private(set) var hotkeyTarget: HotkeyMonitor.Action?
+    var recordingHotkey: Bool { hotkeyTarget == .record }
+    var recordingDictationHotkey: Bool { hotkeyTarget == .dictation }
     @Published var vocabulary: String { didSet { settings.vocabulary = vocabulary.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } } }
     @Published private(set) var notesTest: String?
     @Published private(set) var transcriptionTest: String?
@@ -118,13 +122,14 @@ final class SettingsModel: ObservableObject {
     }
 
     /// The next ⌃/⌥/⌘ shortcut becomes the hotkey; Esc cancels. The old one is off meanwhile so it can be pressed again.
-    func recordHotkey() {
-        recordingHotkey = true
-        HotkeyMonitor.register(nil)
+    func recordHotkey(for target: HotkeyMonitor.Action = .record) {
+        endHotkeyRecording()
+        hotkeyTarget = target
+        HotkeyMonitor.register(nil, for: target)
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let key = Hotkey(event), cancel = event.keyCode == 53
             MainActor.assumeIsolated {
-                if let key { self?.hotkey = key }
+                if let key { target == .record ? (self?.hotkey = key) : (self?.dictationHotkey = key) }
                 if key != nil || cancel { self?.endHotkeyRecording() }
             }
             return nil
@@ -134,8 +139,9 @@ final class SettingsModel: ObservableObject {
     func endHotkeyRecording() {
         monitor.map(NSEvent.removeMonitor)
         monitor = nil
-        recordingHotkey = false
-        HotkeyMonitor.register(hotkey)
+        guard let target = hotkeyTarget else { return }
+        hotkeyTarget = nil
+        HotkeyMonitor.register(target == .record ? hotkey : dictationHotkey, for: target)
     }
 
     /// The "Name Meetings after calendar events" switch. Turning it on asks for calendar access the first time and

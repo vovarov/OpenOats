@@ -42,7 +42,6 @@ struct MenuView: View {
             VStack(spacing: 0) {
                 row("Open OpenOats", "macwindow", key: "o") { AppActions.openMainWindow() }
                 row("Settings…", "gearshape", key: ",") { AppActions.openSettings() }
-                row("Check for Updates…", "arrow.down.circle") { Updater.shared.check() }
                 row("Quit OpenOats", "power", key: "q") { NSApp.terminate(nil) }
             }
             .padding(Theme.s1 + 2)

@@ -2,59 +2,59 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key>
-    <string>OpenOats</string>
-    <key>CFBundleDisplayName</key>
-    <string>OpenOats</string>
-    <key>CFBundleIdentifier</key>
-    <string>com.openoats.app</string>
-    <key>CFBundleVersion</key>
-    <string>1.22.0</string>
-    <key>CFBundleShortVersionString</key>
-    <string>1.22.0</string>
-    <key>CFBundleExecutable</key>
-    <string>OpenOats</string>
-    <key>CFBundleIconFile</key>
-    <string>AppIcon</string>
-    <key>CFBundleURLTypes</key>
-    <array>
-        <dict>
-            <key>CFBundleURLName</key>
-            <string>com.openoats.app</string>
-            <key>CFBundleURLSchemes</key>
-            <array>
-                <string>openoats</string>
-            </array>
-        </dict>
-    </array>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>14.2</string>
-    <key>NSMicrophoneUsageDescription</key>
-    <string>OpenOats needs microphone access to record your side of a meeting.</string>
-    <key>NSAudioCaptureUsageDescription</key>
-    <string>OpenOats needs system audio recording access to record the other side of a meeting.</string>
-    <key>NSCalendarsFullAccessUsageDescription</key>
-    <string>OpenOats names each meeting after the calendar event it happened in. Your calendar stays on this Mac.</string>
-    <key>LSApplicationCategoryType</key>
-    <string>public.app-category.productivity</string>
-    <key>LSMultipleInstancesProhibited</key>
-    <true/>
-    <key>SUFeedURL</key>
-    <string>https://raw.githubusercontent.com/yazinsai/OpenOats/gh-pages/appcast.xml</string>
-    <key>SUEnableAutomaticChecks</key>
-    <true/>
-    <key>SUPublicEDKey</key>
-    <string>RMSxoyjk8gEBvqmECGMvBLYQ7Kl7ptbacDBWSbsdgeI=</string>
-    <key>NSUserNotificationAlertStyle</key>
-    <string>alert</string>
-    <key>LSUIElement</key>
-    <true/>
-    <key>NSAppTransportSecurity</key>
-    <dict>
-        <key>NSAllowsLocalNetworking</key>
-        <true/>
-    </dict>
+	<key>CFBundleDisplayName</key>
+	<string>OpenOats</string>
+	<key>CFBundleExecutable</key>
+	<string>OpenOats</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.openoats.app</string>
+	<key>CFBundleName</key>
+	<string>OpenOats</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.22.0</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.openoats.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>openoats</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>1.22.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.2</string>
+	<key>LSMultipleInstancesProhibited</key>
+	<true/>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>OpenOats needs system audio recording access to record the other side of a meeting.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>OpenOats names each meeting after the calendar event it happened in. Your calendar stays on this Mac.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>OpenOats needs microphone access to record your side of a meeting.</string>
+	<key>NSUserNotificationAlertStyle</key>
+	<string>alert</string>
+	<key>SUEnableAutomaticChecks</key>
+	<false/>
+	<key>SUFeedURL</key>
+	<string>https://raw.githubusercontent.com/yazinsai/OpenOats/gh-pages/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>RMSxoyjk8gEBvqmECGMvBLYQ7Kl7ptbacDBWSbsdgeI=</string>
 </dict>
 </plist>

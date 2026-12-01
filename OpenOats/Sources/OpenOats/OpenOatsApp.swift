@@ -105,6 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     @MainActor func applicationDidFinishLaunching(_ notification: Notification) {
         Dock.follow()
         HotkeyMonitor.register(Hotkey.saved)
+        HotkeyMonitor.register(Hotkey.dictation, for: .dictation)
         Updater.shared.start()
     }
 

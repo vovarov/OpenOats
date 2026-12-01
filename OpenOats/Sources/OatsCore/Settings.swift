@@ -25,6 +25,8 @@ public struct Settings: Codable, Sendable, Equatable {
     public var defaultContext: String?
     /// The user's name as the team knows it; replaces "You" in team Contexts' Meeting files.
     public var userName: String?
+    /// A live transcript while recording (`oats live`): the model stays loaded for the call, then unloads.
+    public var liveTranscript = true
 
     public init() {}
 
@@ -44,6 +46,7 @@ public struct Settings: Codable, Sendable, Equatable {
         contexts = try c.decodeIfPresent([MeetingContext].self, forKey: .contexts) ?? []
         defaultContext = try c.decodeIfPresent(String.self, forKey: .defaultContext)
         userName = try c.decodeIfPresent(String.self, forKey: .userName)
+        liveTranscript = try c.decodeIfPresent(Bool.self, forKey: .liveTranscript) ?? d.liveTranscript
     }
 
     /// The language a new Meeting is recorded in.

@@ -341,6 +341,7 @@ struct MeetingDetail<Actions: View>: View {
     @State private var copied = false
     @FocusState private var titleFocused: Bool
     @ObservedObject private var settings = SettingsModel.shared
+    @ObservedObject private var live = LiveSession.shared
 
     var body: some View {
         ScrollView {
@@ -433,7 +434,32 @@ struct MeetingDetail<Actions: View>: View {
         }
     }
 
+    /// The live transcript of this Meeting while it records (and until its Meeting file arrives).
+    private var liveLines: [LiveLine] { live.meetingID == entry.id ? live.shown : [] }
+
     @ViewBuilder private var placeholder: some View {
+        if (entry.state == .recording || entry.state == .processing), !liveLines.isEmpty || (entry.state == .recording && live.meetingID == entry.id) {
+            VStack(alignment: .leading, spacing: Theme.s3) {
+                HStack(spacing: Theme.s2) {
+                    Circle().fill(entry.state == .recording ? Theme.recording : Theme.accent).frame(width: 8, height: 8)
+                    if entry.state == .recording {
+                        Text(entry.date, style: .timer).font(Theme.ui.monospacedDigit()).foregroundStyle(Theme.ink2)
+                        Text("· Live transcript").font(Theme.meta).foregroundStyle(Theme.ink3)
+                        Spacer()
+                        if recording { Button("Stop Recording", action: stop).buttonStyle(PillButtonStyle(tint: Theme.recording)) }
+                    } else {
+                        Text("Writing the final transcript and notes…").font(Theme.meta).foregroundStyle(Theme.ink3)
+                        Spacer()
+                    }
+                }
+                LiveTranscriptView(lines: liveLines, waiting: entry.state == .recording)
+            }
+        } else {
+            statusPlaceholder
+        }
+    }
+
+    @ViewBuilder private var statusPlaceholder: some View {
         VStack(spacing: Theme.s3) {
             switch entry.state {
             case .recording:

@@ -58,6 +58,11 @@ struct GeneralTab: View {
                     if model.hotkey != nil, !model.recordingHotkey { Button("Turn Off") { model.hotkey = nil } }
                 }
             }
+            Toggle(isOn: $model.settings.liveTranscript) {
+                Text("Live transcript while recording")
+                Text("Shows the conversation as it happens. Keeps a speech model loaded during the call (about 200–450 MB); it unloads when the call ends.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             LabeledContent("Dictation hotkey") {
                 HStack {
                     Text(model.recordingDictationHotkey ? "Press a shortcut…" : model.dictationHotkey?.label ?? "Off").foregroundStyle(.secondary)

@@ -21,6 +21,10 @@ extension Preset where Kind == NotesBackendType {
         Preset(name: "Anthropic", type: .anthropic, address: "https://api.anthropic.com", model: "claude-opus-5-5", needsKey: true),
         Preset(name: "Gemini", type: .gemini, address: "https://generativelanguage.googleapis.com/v1beta",
                model: "gemini-3-flash-preview", needsKey: true),
+        // xAI and Groq speak the OpenAI chat API. Their model lists change often: edit Model if Test fails.
+        Preset(name: "xAI (Grok)", type: .openAICompatible, address: "https://api.x.ai/v1", model: "grok-4", needsKey: true),
+        Preset(name: "Groq", type: .openAICompatible, address: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b",
+               needsKey: true),
         Preset(name: "Ollama", type: .openAICompatible, address: "http://localhost:11434/v1", model: "qwen3:8b", needsKey: false),
         Preset(name: "LM Studio", type: .openAICompatible, address: "http://localhost:1234/v1", model: nil, needsKey: false),
         Preset(name: "MLX", type: .openAICompatible, address: "http://localhost:8080/v1",

@@ -12,6 +12,8 @@ usage: oats transcribe <audio> [<system-audio>] [--language <code>] > meeting.md
        oats download
        oats calls
        oats dictate [--language <code>] < audio.pcm
+       oats live <meeting-id>
+       oats warm
 """
 
 /// `OATS_APP_CHILD=1`: run as the app's Processing child. API keys come on stdin (JSON account → key), so it never
@@ -106,6 +108,8 @@ do {
         let source: any CaptureSource = args.contains("--fake-source") ? ToneSource() : LiveCapture(onProblem: log)
         try await recordCommand(source: source, seconds: seconds, language: settings.load().meetingLanguage, options: options)
     case ("calls", 1): callsCommand()
+    case ("live", 2): try await liveCommand(args[1])
+    case ("warm", 1): try await warmCommand(language: settings.load().language)
     case ("dictate", 1...3):
         let language = args.firstIndex(of: "--language").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
         print(try await dictateCommand(language: language), terminator: "")

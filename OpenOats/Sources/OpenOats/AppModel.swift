@@ -59,6 +59,15 @@ final class AppModel: ObservableObject {
         watchCalls()
         watchSleep()
         startTeamSync()
+        warmModel()
+    }
+
+    /// Loads the speech model once in a background child at launch, so the first live transcript, dictation or Meeting
+    /// after an update doesn't wait ~30 s while macOS recompiles it for this build. ~1 s when already compiled.
+    private func warmModel() {
+        guard settings.load().transcription.type == .onDevice, ProcessInfo.processInfo.environment["OATS_FAKE_CAPTURE"] != "1",
+              Bundle.main.bundleIdentifier != nil else { return }
+        try? Self.oatsChild("warm").run()
     }
 
     /// Team Contexts: pull teammates' Meetings and push any of ours still waiting, now and every 10 minutes.
@@ -167,6 +176,9 @@ final class AppModel: ObservableObject {
             startedAt = Date()
             CallPrompt.withdraw(calls)
             selection = recorder?.folder.id // the window shows the new recording
+            if let folder = recorder?.folder, settings.load().liveTranscript, ProcessInfo.processInfo.environment["OATS_FAKE_CAPTURE"] != "1" {
+                LiveSession.shared.start(folder)
+            }
         } catch {
             Notifier.post("Couldn't start recording", error.localizedDescription)
         }

@@ -116,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     @MainActor func applicationWillTerminate(_ notification: Notification) {
         AppModel.shared.stopProcessingChild()
+        LiveSession.shared.stop()
         _ = try? AppModel.shared.recorder?.stop()
     }
 

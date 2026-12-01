@@ -21,7 +21,7 @@ struct OpenOatsApp: App {
         MenuBarExtra {
             MenuView(model: model)
         } label: {
-            MenuBarLabel(recording: model.recorder != nil, startedAt: model.startedAt)
+            MenuBarLabel(recording: model.recorder != nil)
         }
         .menuBarExtraStyle(.window)
         Window("Cashew", id: AppActions.mainWindowID) {
@@ -47,17 +47,15 @@ enum AppActions {
 /// The status item icon. Its environment is the first one SwiftUI builds, so it captures the window actions.
 struct MenuBarLabel: View {
     let recording: Bool
-    var startedAt: Date? = nil
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         HStack(spacing: 4) {
             Image(nsImage: Self.icon(recording: recording))
-            // While recording: "REC 12:34", as on the brand board. Monochrome like every menu bar label.
-            if recording, let startedAt {
-                Text("REC ") + Text(startedAt, style: .timer).monospacedDigit()
-            }
+            // While recording: a static "REC". Never a ticking timer here: a `.timer` Text makes MenuBarExtra re-measure
+            // the status item continuously and pins a CPU core (hang report, 1 Dec 2026). The elapsed time is in the panel.
+            if recording { Text("REC") }
         }
         .accessibilityLabel(recording ? "Cashew, recording" : "Cashew")
             .onAppear {

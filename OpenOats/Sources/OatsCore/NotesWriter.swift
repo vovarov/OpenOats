@@ -2,8 +2,13 @@ import Foundation
 
 public enum NotesError: LocalizedError {
     case empty
+    case refused
     public var errorDescription: String? {
-        "The model returned empty notes. Thinking mode may be enabled on the server, or the token budget ran out before the notes were written."
+        switch self {
+        case .empty:
+            "The model returned empty notes. Thinking mode may be enabled on the server, or the token budget ran out before the notes were written."
+        case .refused: "The model declined to write notes for this transcript."
+        }
     }
 }
 

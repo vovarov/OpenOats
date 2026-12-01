@@ -12,7 +12,7 @@ public enum CloudError: LocalizedError, Equatable {
         switch self {
         case .invalidKey(let backend): "\(backend) rejected the API key. Check Settings > AI."
         case .http(let backend, let status, let message): "\(backend) request failed (HTTP \(status))" + (message.map { ": \($0)" } ?? ".")
-        case .badResponse(let backend): "\(backend) returned a response OpenOats couldn't read."
+        case .badResponse(let backend): "\(backend) returned a response Cashew couldn't read."
         case .badAddress(let address): "\"\(address)\" isn't an http(s) address."
         case .failed(let backend, let message): "\(backend) couldn't transcribe the audio: \(message)"
         }

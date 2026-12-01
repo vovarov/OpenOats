@@ -178,6 +178,7 @@ struct MeetingsWindow: View {
         Button("Show Audio in Finder") { NSWorkspace.shared.activateFileViewerSelecting(audio) }.disabled(audio.isEmpty)
         Divider()
         if case .needsAttention = entry.state { Button("Retry") { retry(entry) } }
+        Button("Summarize Again") { perform { try model.summarize(entry) } }.disabled(entry.folder == nil || busy)
         Button("Re-process") { perform { try model.reprocess(entry) } }.disabled(entry.folder == nil || audio.isEmpty || busy)
         let contexts = model.settings.load().contexts
         if !contexts.isEmpty {
@@ -470,6 +471,9 @@ struct MeetingDetail<Actions: View>: View {
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(entry.meetingFile == nil)
             shareButton
+            Button { try? AppModel.shared.summarize(entry) } label: { Image(systemName: "sparkles") }
+                .help("Summarize with AI (title, summary, decisions, action items)").accessibilityLabel("Summarize")
+                .disabled(entry.folder == nil || entry.isBusy)
             Button { entry.meetingFile.map(NoteOpener.open) } label: { Image(systemName: "square.and.pencil") }
                 .help("Open in Editor").accessibilityLabel("Open in Editor")
                 .keyboardShortcut("o", modifiers: [.command, .shift])

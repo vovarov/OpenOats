@@ -11,6 +11,10 @@ struct OpenOatsApp: App {
     init() {
         // A UI-test copy launched without its isolation (e.g. by LaunchServices) must never reach the real settings or Keychain.
         if Bundle.main.bundleIdentifier == "com.openoats.ui-smoke", ProcessInfo.processInfo.environment["OATS_DEFAULTS_SUITE"] == nil { exit(0) }
+        // A new menu bar icon goes to the far left of the icons; on a MacBook with a notch and a full menu bar that is
+        // behind the notch, so the icon never shows. Start it near the right edge instead (⌘-drag still moves it).
+        let position = "NSStatusItem Preferred Position Item-0"
+        if UserDefaults.standard.object(forKey: position) == nil { UserDefaults.standard.set(260.0, forKey: position) }
     }
 
     var body: some Scene {
@@ -20,12 +24,12 @@ struct OpenOatsApp: App {
             MenuBarLabel(recording: model.recorder != nil)
         }
         .menuBarExtraStyle(.window)
-        Window("OpenOats", id: AppActions.mainWindowID) {
+        Window("Cashew", id: AppActions.mainWindowID) {
             MeetingsWindow(model: model)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1100, height: 760)
-        Window("Welcome to OpenOats", id: OnboardingView.windowID) { OnboardingView(model: .shared) }
+        Window("Welcome to Cashew", id: OnboardingView.windowID) { OnboardingView(model: .shared) }
             .windowStyle(.hiddenTitleBar)
             .windowResizability(.contentSize)
         Settings { SettingsView(model: .shared) }
@@ -48,7 +52,7 @@ struct MenuBarLabel: View {
 
     var body: some View {
         Image(nsImage: Self.icon(recording: recording))
-            .accessibilityLabel(recording ? "OpenOats, recording" : "OpenOats")
+            .accessibilityLabel(recording ? "Cashew, recording" : "Cashew")
             .onAppear {
                 AppActions.openMainWindow = { [openWindow] in
                     Dock.show()

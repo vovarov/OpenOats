@@ -28,7 +28,7 @@ final class UserDriver: SPUStandardUserDriver {
         }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Allow OpenOats to Install Updates"
+        alert.messageText = "Allow Cashew to Install Updates"
         alert.informativeText = """
         macOS blocked OpenOats from replacing the installed app. Open System Settings > Privacy & Security > \
         App Management, enable OpenOats, then try the update again.

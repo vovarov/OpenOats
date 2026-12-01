@@ -162,6 +162,20 @@ final class SettingsModel: ObservableObject {
     func refreshCalendarAccess() {
         calendarAllowed = CalendarTitles.allowed
         calendarDenied = CalendarTitles.denied
+        mic = AVCaptureDevice.authorizationStatus(for: .audio)
+        accessibility = AXIsProcessTrusted()
+    }
+
+    /// Accessibility: pasting dictated text and placing the Listening pill at the cursor.
+    @Published private(set) var accessibility = AXIsProcessTrusted()
+
+    func requestAccessibility() {
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
+
+    func openPrivacy(_ pane: String) {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
     }
 
     func requestMic() {

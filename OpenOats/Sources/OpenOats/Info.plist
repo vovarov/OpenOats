@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>OpenOats</string>
+	<string>Cashew</string>
 	<key>CFBundleExecutable</key>
 	<string>OpenOats</string>
 	<key>CFBundleIconFile</key>
@@ -11,7 +11,7 @@
 	<key>CFBundleIdentifier</key>
 	<string>com.openoats.app</string>
 	<key>CFBundleName</key>
-	<string>OpenOats</string>
+	<string>Cashew</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -43,11 +43,11 @@
 		<true/>
 	</dict>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>OpenOats needs system audio recording access to record the other side of a meeting.</string>
+	<string>Cashew needs system audio recording access to record the other side of a meeting.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>OpenOats names each meeting after the calendar event it happened in. Your calendar stays on this Mac.</string>
+	<string>Cashew names each meeting after the calendar event it happened in. Your calendar stays on this Mac.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>OpenOats needs microphone access to record your side of a meeting.</string>
+	<string>Cashew needs microphone access to record your side of a meeting.</string>
 	<key>NSUserNotificationAlertStyle</key>
 	<string>alert</string>
 	<key>SUEnableAutomaticChecks</key>

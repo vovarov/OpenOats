@@ -166,6 +166,7 @@ final class AppModel: ObservableObject {
                                           onEvent: { event in Task { @MainActor in AppModel.shared.handle(event) } })
             startedAt = Date()
             CallPrompt.withdraw(calls)
+            selection = recorder?.folder.id // the window shows the new recording
         } catch {
             Notifier.post("Couldn't start recording", error.localizedDescription)
         }
@@ -193,6 +194,18 @@ final class AppModel: ObservableObject {
         let end = max(status.endedAt ?? Date(), status.startedAt.addingTimeInterval(1))
         let title = CalendarTitles.title(for: DateInterval(start: status.startedAt, end: end)) ?? status.title
         try? folder.assign(s.pickContext(chosen: chosen, calendarTitle: title, callApp: callApp), settings: s)
+    }
+
+    /// Writes the summary, decisions, action items and title again from the kept Transcript (no audio needed).
+    /// Without a Notes backend, opens Settings so one can be added.
+    func summarize(_ entry: MeetingEntry) throws {
+        guard let folder = entry.folder, !entry.isBusy else { return }
+        guard settings.load().notes.type != .none else {
+            Notifier.post("Add a summarizer first", "Settings → AI → Notes backend: choose Anthropic and paste your Claude API key.")
+            return AppActions.openSettings()
+        }
+        try folder.prepareForNewContext()
+        enqueue(folder)
     }
 
     /// Moves a Meeting to another Context: the Notes are written again with its prompt, and the Meeting file moves to

@@ -145,6 +145,9 @@ final class MicBuffer: @unchecked Sendable {
 /// Puts text into the focused app: on the clipboard, then ⌘V, then the clipboard as it was. Needs Accessibility to
 /// send ⌘V; without it the text stays on the clipboard and macOS is asked once.
 enum Paster {
+    /// macOS's Accessibility prompt is shown at most once per launch; after that an untrusted paste just copies.
+    @MainActor private static var asked = false
+
     @MainActor static func paste(_ text: String) {
         let board = NSPasteboard.general
         let saved = board.pasteboardItems?.map { item in
@@ -152,10 +155,11 @@ enum Paster {
         } ?? []
         board.clearContents()
         board.setString(text, forType: .string)
-        let prompt = ["AXTrustedCheckOptionPrompt": true] as CFDictionary // kAXTrustedCheckOptionPrompt
+        let prompt = ["AXTrustedCheckOptionPrompt": !asked] as CFDictionary // kAXTrustedCheckOptionPrompt
+        asked = true
         guard AXIsProcessTrustedWithOptions(prompt) else {
-            return Notifier.post("Dictation copied to the clipboard",
-                                 "Allow OpenOats in Privacy & Security > Accessibility to paste it automatically.")
+            return Notifier.post("Dictation copied to the clipboard — press ⌘V",
+                                 "To paste automatically, allow Cashew in Privacy & Security > Accessibility.")
         }
         let source = CGEventSource(stateID: .combinedSessionState)
         let v = CGKeyCode(9)

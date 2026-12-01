@@ -22,6 +22,23 @@ struct GeneralTab: View {
 
     var body: some View {
         Form {
+            Section {
+                permission("Microphone", "Records your side of a call and dictation.", granted: model.mic == .authorized) {
+                    model.mic == .notDetermined ? model.requestMic() : model.openPrivacy("Privacy_Microphone")
+                }
+                permission("System audio", "Records the other side of a call.", granted: model.systemAudio == "") {
+                    model.systemAudio == nil ? model.requestSystemAudio() : model.openPrivacy("Privacy_AudioCapture")
+                }
+                permission("Accessibility", "Pastes dictated text and shows Listening at your cursor.", granted: model.accessibility) {
+                    model.requestAccessibility()
+                }
+                permission("Calendar", "Names meetings and picks their Context.", granted: model.calendarAllowed) {
+                    model.calendarDenied ? model.openPrivacy("Privacy_Calendars") : model.setCalendarTitles(true)
+                }
+            } header: { Text("Permissions") } footer: {
+                Text("Allow these once. Cashew is signed with a local certificate, so macOS keeps them across updates.")
+                    .foregroundStyle(.secondary)
+            }
             LabeledContent("Notes folder") {
                 HStack {
                     Text(model.settings.notesFolder.path(percentEncoded: false)).lineLimit(1).truncationMode(.middle)
@@ -67,12 +84,12 @@ struct GeneralTab: View {
                 Toggle("Name Meetings after calendar events", isOn: model.calendarTitles)
                     .accessibilityIdentifier("settings.titleFromCalendar")
                 if model.calendarDenied {
-                    LabeledContent("OpenOats isn't allowed to read your calendar.") {
+                    LabeledContent("Cashew isn't allowed to read your calendar.") {
                         Button("Open System Settings") { NSWorkspace.shared.open(CalendarTitles.privacySettings) }
                     }
                 }
             } header: { Text("Calendar") } footer: {
-                Text("Optional. After a recording, OpenOats titles the Meeting after the event you were in, one with other people "
+                Text("Optional. After a recording, Cashew titles the Meeting after the event you were in, one with other people "
                     + "or a call link. Your calendar is read on this Mac and isn't sent anywhere.")
                     .foregroundStyle(.secondary)
             }
@@ -86,6 +103,22 @@ struct GeneralTab: View {
         .formStyle(.grouped)
         .onAppear(perform: model.refreshCalendarAccess)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in model.refreshCalendarAccess() }
+    }
+}
+
+extension GeneralTab {
+    /// One permission row: what it's for, a check when granted, else a button that asks (or opens System Settings).
+    func permission(_ name: String, _ purpose: String, granted: Bool, ask: @escaping () -> Void) -> some View {
+        LabeledContent {
+            if granted {
+                Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green).labelStyle(.titleAndIcon)
+            } else {
+                Button("Allow…", action: ask)
+            }
+        } label: {
+            Text(name)
+            Text(purpose).font(.caption).foregroundStyle(.secondary)
+        }
     }
 }
 

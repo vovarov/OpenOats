@@ -40,9 +40,9 @@ struct MenuView: View {
             if !model.queue.isEmpty { queue.transition(Theme.rise) }
             Theme.line.frame(height: 1)
             VStack(spacing: 0) {
-                row("Open OpenOats", "macwindow", key: "o") { AppActions.openMainWindow() }
+                row("Open Cashew", "macwindow", key: "o") { AppActions.openMainWindow() }
                 row("Settings…", "gearshape", key: ",") { AppActions.openSettings() }
-                row("Quit OpenOats", "power", key: "q") { NSApp.terminate(nil) }
+                row("Quit Cashew", "power", key: "q") { NSApp.terminate(nil) }
             }
             .padding(Theme.s1 + 2)
         }
@@ -72,7 +72,7 @@ struct MenuView: View {
             HStack(spacing: Theme.s3) {
                 OatMark(size: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("OpenOats").font(Theme.uiStrong).foregroundStyle(Theme.ink)
+                    Text("Cashew").font(Theme.uiStrong).foregroundStyle(Theme.ink)
                     Text(model.calls.last.map { "\($0.name) is on a call" }
                         ?? (model.queue.isEmpty ? "Ready when you are" : "Processing in the background"))
                         .font(Theme.meta).foregroundStyle(Theme.ink2)

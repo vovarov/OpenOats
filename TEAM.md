@@ -1,6 +1,6 @@
-# OpenOats — team build
+# Cashew — our meeting recorder
 
-Our fork of [OpenOats](https://github.com/yazinsai/OpenOats): records calls on your Mac, transcribes them on-device,
+Cashew is our fork of [OpenOats](https://github.com/yazinsai/OpenOats): records calls on your Mac, transcribes them on-device,
 writes Markdown notes, and shares team meetings through a private GitHub repo. Personal meetings never leave your Mac.
 
 ## What this build adds
@@ -19,6 +19,9 @@ writes Markdown notes, and shares team meetings through a private GitHub repo. P
 - Notes open in Obsidian when they're inside a vault.
 - Spanish goes to Whisper (Parakeet drifts into English). Audio is deleted after processing by default.
 - Upstream auto-updates are off, so the stock OpenOats doesn't replace this build.
+- Summaries use Claude (Settings → AI → Anthropic, your API key); the ✨ button summarizes any meeting again.
+- Signed with a local certificate (`scripts/setup_signing.sh`, run by the install script), so you allow
+  Microphone, System Audio and Accessibility once and they survive updates. Settings → General → Permissions shows all of them.
 
 ## Install
 
@@ -28,17 +31,17 @@ cd OpenOats
 ./scripts/install_team.sh
 ```
 
-Needs the Xcode Command Line Tools (`xcode-select --install`). There's no Developer ID signing yet, so the app is
-built on your Mac; to update, `git pull` and run the script again.
+Installs `/Applications/Cashew.app`. Needs the Xcode Command Line Tools (`xcode-select --install`). There's no
+Developer ID signing yet, so the app is built on your Mac; to update, `git pull` and run the script again.
 
 ## First run
 
 1. Allow **Microphone** and **System Audio Recording** when asked.
-2. For dictation, allow OpenOats in **System Settings → Privacy & Security → Accessibility** (needed to paste).
+2. For dictation, allow Cashew in **System Settings → Privacy & Security → Accessibility** (needed to paste).
 3. Ask for access to [fynex-ai/team-meetings](https://github.com/fynex-ai/team-meetings) (private), then clone it,
    e.g. `git clone https://github.com/fynex-ai/team-meetings.git ~/Documents/team-meetings` (inside your Obsidian
    vault if you use one). Your git must be able to push to it without a prompt (`gh auth login` or an SSH key).
-4. **Settings → Contexts:** set **Your name**; add the team Context, turn on **Team Context**, choose
+4. **Cashew → Settings → Contexts:** set **Your name**; add the team Context, turn on **Team Context**, choose
    `meetings/` in your clone as its folder, and add calendar keywords. Add your own private Contexts as you like.
 5. **Settings → AI:** choose a Notes backend (e.g. Anthropic with your key) for summaries, decisions and action items.
    Without one you get the transcript only.

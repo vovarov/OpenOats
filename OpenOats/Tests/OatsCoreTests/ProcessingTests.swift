@@ -300,7 +300,7 @@ import Testing
         })
         try await Processing.run(folder, options: ws.options(transcription))
 
-        #expect(second.items == Array(repeating: "This Meeting is being recorded or processed by another OpenOats.", count: 2))
+        #expect(second.items == Array(repeating: "This Meeting is being recorded or processed by another Cashew.", count: 2))
         #expect(try folder.readStatus().state == .done)
         let file = try ws.onlyMeetingFile()
         #expect(file.contains("**Them:** Happy to be here.") && !file.contains("Twice."))

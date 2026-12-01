@@ -4,7 +4,7 @@ import Testing
 
 /// Seam 3: the Anthropic Messages Notes backend's wire contract against stubbed HTTP.
 @Suite struct AnthropicNotesTests {
-    func backend(_ stub: StubHTTP, address: String? = nil, model: String? = "claude-sonnet-4-5", key: String? = "sk-ant-test") -> AnthropicNotes {
+    func backend(_ stub: StubHTTP, address: String? = nil, model: String? = "claude-opus-5-5", key: String? = "sk-ant-test") -> AnthropicNotes {
         var backend = AnthropicNotes(BackendSetup(type: .anthropic, address: address ?? "https://\(stub.host)", model: model,
                                                   apiKey: key, contextTokens: 128_000), session: stub.session)
         backend.client.sleep = { _ in }
@@ -33,11 +33,26 @@ import Testing
         #expect(request.value(forHTTPHeaderField: "anthropic-version") == "2023-06-01")
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
         let sent = body(request)
-        #expect(sent["model"] as? String == "claude-sonnet-4-5")
+        #expect(sent["model"] as? String == "claude-opus-5-5")
         #expect(sent["system"] as? String == "You write notes.")
         #expect((sent["max_tokens"] as? Int ?? 0) >= 4_096)
         #expect(sent["messages"] as? [[String: String]] == [["role": "user", "content": "[00:00:01] You: hello"]])
-        #expect(backend(stub).name == "anthropic:claude-sonnet-4-5")
+        #expect(backend(stub).name == "anthropic:claude-opus-5-5")
+    }
+
+    @Test func currentModelsAskForServerSideFallbackAndOlderOnesDont() async throws {
+        let stub = StubHTTP { _, _ in Self.reply(["ok"]) }
+        _ = try await backend(stub).complete(system: "s", user: "u")
+        _ = try await backend(stub, model: "claude-haiku-4-5").complete(system: "s", user: "u")
+        let (current, older) = (try #require(stub.requests.first), try #require(stub.requests.last))
+        #expect(body(current)["fallbacks"] as? String == "default")
+        #expect(current.value(forHTTPHeaderField: "anthropic-beta") == "server-side-fallback-2026-07-01")
+        #expect(body(older)["fallbacks"] == nil && older.value(forHTTPHeaderField: "anthropic-beta") == nil)
+    }
+
+    @Test func aRefusalIsReportedNotTreatedAsNotes() async throws {
+        let stub = StubHTTP { _, _ in Self.reply([], stop: "refusal") }
+        await #expect(throws: NotesError.self) { try await backend(stub).complete(system: "s", user: "u") }
     }
 
     @Test(arguments: ["", "/", "/v1", "/v1/", "/v1/messages"])
@@ -76,6 +91,6 @@ import Testing
     @Test func builtInMakersBuildAnthropicFromItsPreset() throws {
         let preset = try #require(Preset<NotesBackendType>.all.first { $0.type == .anthropic })
         let setup = BackendSetup(type: preset.type, address: preset.address, model: preset.model, apiKey: "k", contextTokens: 0)
-        #expect(BackendMakers.builtIn.notes[.anthropic]?(setup).name == "anthropic:claude-sonnet-4-5")
+        #expect(BackendMakers.builtIn.notes[.anthropic]?(setup).name == "anthropic:claude-opus-5-5")
     }
 }

@@ -40,7 +40,7 @@ public struct MeetingStatus: Codable, Sendable, Equatable {
 public enum MeetingError: LocalizedError {
     case busy
 
-    public var errorDescription: String? { "This Meeting is being recorded or processed by another OpenOats." }
+    public var errorDescription: String? { "This Meeting is being recorded or processed by another Cashew." }
 }
 
 /// An exclusive `flock` on a Meeting folder, held by whoever records or processes it. The system drops it when the
@@ -127,7 +127,7 @@ public struct MeetingFolder: Sendable, Hashable {
 public struct MeetingStore: Sendable {
     public static var defaultRoot: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("OpenOats/Meetings", isDirectory: true)
+            .appendingPathComponent("Cashew/Meetings", isDirectory: true)
     }
 
     public let root: URL

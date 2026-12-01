@@ -293,21 +293,26 @@ struct ProcessingBar: View {
     }
 }
 
-/// The OpenOats mark, as in the app icon: two concentric white rings on a black tile.
+/// The Cashew mark on its baby-blue tile, as in the app icon (brand pack V4, from the asset library).
 struct OatMark: View {
     var size: CGFloat
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-            .fill(.black)
+            .fill(Color(red: 168 / 255, green: 209 / 255, blue: 245 / 255)) // Baby blue #A8D1F5
             .overlay {
-                ZStack {
-                    // Ring centrelines and widths measured from AppIcon.png (1024 px).
-                    Circle().strokeBorder(.white, lineWidth: size * 0.081).frame(width: size * 0.664, height: size * 0.664)
-                    Circle().strokeBorder(.white, lineWidth: size * 0.07).frame(width: size * 0.344, height: size * 0.344)
+                if let mark = CashewMark.image("cashew-mark-colour-512") {
+                    Image(nsImage: mark).resizable().interpolation(.high).scaledToFit().padding(size * 0.2)
                 }
             }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
+    }
+}
+
+/// The Cashew marks shipped in the app bundle (Contents/Resources/cashew-mark-*.png).
+enum CashewMark {
+    static func image(_ name: String) -> NSImage? {
+        Bundle.main.url(forResource: name, withExtension: "png").flatMap(NSImage.init(contentsOf:))
     }
 }

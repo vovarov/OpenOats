@@ -92,6 +92,8 @@ if [[ -f "$ICON_PATH" ]]; then
   cp "$ICON_PATH" "$APP_DIR/Contents/Resources/AppIcon.icns"
   echo "App icon copied"
 fi
+# Cashew marks (menu bar glyph, panel logo); sources live in the asset library (brands/cashew/mark)
+cp "$SWIFT_DIR"/Sources/OpenOats/Assets/cashew-mark-*.png "$APP_DIR/Contents/Resources/" 2>/dev/null || true
 
 # Copy Sparkle framework
 SPARKLE_ARTIFACT_DIR="$SWIFT_DIR/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64"

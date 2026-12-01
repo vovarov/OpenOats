@@ -21,7 +21,7 @@ struct OpenOatsApp: App {
         MenuBarExtra {
             MenuView(model: model)
         } label: {
-            MenuBarLabel(recording: model.recorder != nil)
+            MenuBarLabel(recording: model.recorder != nil, startedAt: model.startedAt)
         }
         .menuBarExtraStyle(.window)
         Window("Cashew", id: AppActions.mainWindowID) {
@@ -47,12 +47,19 @@ enum AppActions {
 /// The status item icon. Its environment is the first one SwiftUI builds, so it captures the window actions.
 struct MenuBarLabel: View {
     let recording: Bool
+    var startedAt: Date? = nil
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        Image(nsImage: Self.icon(recording: recording))
-            .accessibilityLabel(recording ? "Cashew, recording" : "Cashew")
+        HStack(spacing: 4) {
+            Image(nsImage: Self.icon(recording: recording))
+            // While recording: "REC 12:34", as on the brand board. Monochrome like every menu bar label.
+            if recording, let startedAt {
+                Text("REC ") + Text(startedAt, style: .timer).monospacedDigit()
+            }
+        }
+        .accessibilityLabel(recording ? "Cashew, recording" : "Cashew")
             .onAppear {
                 AppActions.openMainWindow = { [openWindow] in
                     Dock.show()
@@ -74,19 +81,23 @@ extension MenuBarLabel {
     /// A template glyph of the logo: two concentric rings. While recording the inner ring fills to a dot,
     /// so the state reads by shape as well as weight.
     static func icon(recording: Bool) -> NSImage {
+        // The Cashew C with its record dot, as a template so it follows the menu bar's colour. 16 pt tall.
+        if let mark = CashewMark.image("cashew-mark-black-512") {
+            let height: CGFloat = 16, width = height * mark.size.width / max(mark.size.height, 1)
+            let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { rect in
+                mark.draw(in: rect)
+                return true
+            }
+            image.isTemplate = true
+            return image
+        }
+        // Fallback when the bundle has no mark (e.g. `swift run`): a ring with a dot.
         let image = NSImage(size: NSSize(width: 18, height: 16), flipped: false) { _ in
-            // On the 2x pixel grid: stroke edges land on whole pixels.
             NSColor.black.set()
             let outer = NSBezierPath(ovalIn: NSRect(x: 2.25, y: 1.25, width: 13.5, height: 13.5))
             outer.lineWidth = 1.5
             outer.stroke()
-            if recording {
-                NSBezierPath(ovalIn: NSRect(x: 5.5, y: 4.5, width: 7, height: 7)).fill()
-            } else {
-                let inner = NSBezierPath(ovalIn: NSRect(x: 6.25, y: 5.25, width: 5.5, height: 5.5))
-                inner.lineWidth = 1.5
-                inner.stroke()
-            }
+            NSBezierPath(ovalIn: NSRect(x: 5.5, y: 4.5, width: 7, height: 7)).fill()
             return true
         }
         image.isTemplate = true

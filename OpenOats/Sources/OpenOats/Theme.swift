@@ -16,7 +16,8 @@ enum Theme {
     /// Text and glyphs on an `accent` or `recording` fill.
     static let onFill = tone((0, 0, 100), (30, 8, 10))
     static let them = tone((222, 42, 42), (222, 75, 77), hc: ((222, 50, 32), (222, 80, 85)))
-    static let recording = tone((4, 72, 42), (4, 85, 70), hc: ((4, 80, 34), (4, 90, 78)))
+    /// Cashew Record red (#E2231A): only ever for recording / live.
+    static let recording = tone((3, 79, 49), (3, 82, 58), hc: ((3, 85, 42), (3, 88, 66)))
     static let attention = tone((30, 90, 30), (38, 90, 62), hc: ((30, 95, 24), (38, 95, 72)))
     static let interrupted = tone((285, 20, 40), (285, 30, 76), hc: ((285, 25, 30), (285, 35, 84)))
 

@@ -91,9 +91,12 @@ do {
         let contextual = settings.processingOptions(for: folder)
         if !folderOverride { options.notesFolder = contextual.notesFolder }
         options.notesStep = contextual.notesStep
+        options.contextName = contextual.contextName
+        options.recorderName = contextual.recorderName
         if try folder.readStatus().state == .done { try Processing.prepareReprocess(folder) }
         let file = try await run(folder, options)
-        TeamSync.publishIfShared(folder, settings: settings.load(), notesFolder: options.notesFolder)
+        // The app pushes team Meetings itself once this child has exited, so the note shows without waiting on git.
+        if !appChild { TeamSync.publishIfShared(folder, settings: settings.load(), notesFolder: options.notesFolder) }
         print(file)
     case ("download", 1): try await OnDeviceTranscription(language: settings.load().language).download() // onboarding
     case ("notes", 2): print(try await notesCommand(args[1]), terminator: "")

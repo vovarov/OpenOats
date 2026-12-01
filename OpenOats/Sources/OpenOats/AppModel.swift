@@ -48,6 +48,7 @@ final class AppModel: ObservableObject {
     /// Migration, then recovery of Interrupted meetings, then the queue.
     func launch() {
         Migration.runIfNeeded(settings)
+        if ProcessInfo.processInfo.environment["OATS_MEETINGS_DIR"] == nil { store.adoptStrayMeetings() }
         for meeting in store.recoverInterruptedMeetings() {
             nameFromCalendar(meeting.folder)
             if (try? meeting.folder.readStatus())?.context == nil { assignContext(meeting.folder, callApp: nil, chosen: nil) }
@@ -394,15 +395,25 @@ final class AppModel: ObservableObject {
         switch status?.state {
         case .done:
             let name = status?.meetingFile.map { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent } ?? ""
-            if let syncError = status?.syncError {
-                Notifier.post("Saved, but not shared with the team", "\(name): \(syncError) It will be pushed on the next sync.",
-                              meeting: folder.id)
-            } else {
-                Notifier.post("Meeting file ready", name, meeting: folder.id)
-            }
+            Notifier.post("Meeting file ready", name, meeting: folder.id)
+            publishToTeam(folder)
         case .needsAttention: Notifier.post("A Meeting needs attention", status?.lastError ?? "", meeting: folder.id)
         case .processing where !folder.isBusy: fail(folder, "Processing stopped unexpectedly.")
         default: break // deleted, or another OpenOats (the CLI) is processing it
+        }
+    }
+
+    /// A done Meeting of a team Context: commit and push its note in the background, after it is already on screen.
+    private func publishToTeam(_ folder: MeetingFolder) {
+        let s = settings.load()
+        guard let status = try? folder.readStatus(), s.resolve(contextID: status.context).context?.shared == true else { return }
+        let notesFolder = s.resolve(contextID: status.context).notesFolder
+        Task.detached(priority: .utility) {
+            TeamSync.publishIfShared(folder, settings: s, notesFolder: notesFolder)
+            guard let after = try? folder.readStatus(), let error = after.syncError else { return }
+            let name = after.meetingFile.map { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent } ?? ""
+            Notifier.post("Saved, but not shared with the team", "\(name): \(error) It will be pushed on the next sync.",
+                          meeting: folder.id)
         }
     }
 

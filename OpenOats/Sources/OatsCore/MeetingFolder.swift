@@ -127,12 +127,37 @@ public struct MeetingFolder: Sendable, Hashable {
 public struct MeetingStore: Sendable {
     public static var defaultRoot: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Cashew/Meetings", isDirectory: true)
+            .appendingPathComponent("OpenOats/Meetings", isDirectory: true)
     }
 
     public let root: URL
 
     public init(root: URL = MeetingStore.defaultRoot) { self.root = root }
+
+    /// One build (f3c9040, the rename to Cashew) kept Meetings in `Cashew/Meetings`; moves any found there back into
+    /// this store, skipping one that is being recorded or processed, or whose name is already taken. Returns the count.
+    @discardableResult
+    public func adoptStrayMeetings() -> Int {
+        let stray = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Cashew/Meetings", isDirectory: true)
+        guard stray.standardizedFileURL != root.standardizedFileURL,
+              let names = try? FileManager.default.contentsOfDirectory(atPath: stray.path) else { return 0 }
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        var moved = 0
+        for name in names {
+            let folder = MeetingFolder(url: stray.appendingPathComponent(name))
+            let target = root.appendingPathComponent(name)
+            guard FileManager.default.fileExists(atPath: folder.statusURL.path), !folder.isBusy,
+                  !FileManager.default.fileExists(atPath: target.path) else { continue }
+            if (try? FileManager.default.moveItem(at: folder.url, to: target)) != nil { moved += 1 }
+        }
+        // Remove the stray folders only when nothing is left in them.
+        for folder in [stray, stray.deletingLastPathComponent()]
+        where (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.filter({ $0 != ".DS_Store" }).isEmpty == true {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        return moved
+    }
 
     /// A new, empty Meeting folder in state `recording` (the Recorder then writes `mic.pcm` / `system.pcm`).
     public func create(startedAt: Date = Date(), language: String? = nil) throws -> MeetingFolder {

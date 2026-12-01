@@ -10,8 +10,13 @@ writes Markdown notes, and shares team meetings through a private GitHub repo. P
   default. Move a meeting later from its right-click menu.
 - **Team Contexts.** A Context marked *Team* writes into your clone of the team repo. Your name replaces "You", the
   note is committed and pushed, and the app pulls teammates' notes every 10 minutes.
-- **Dictation.** Hold ⌥Space and speak, or tap it to start and tap again to stop. The text is pasted where your cursor
-  is. Transcribed on-device in under a second; no model stays in memory.
+- **Dictation.** Hold ⌥Space and speak, or tap it to start and tap again to stop. A "Listening…" pill shows next to the
+  text cursor, and the text is pasted there. Transcribed on-device in under a second; no model stays in memory.
+- **Starting a recording:** the red **New recording** button (⌘N) in the window, **one click** on the menu bar icon
+  (right-click or ⌥-click for the menu), or **Record** in the "call detected" window that pops up when Zoom, Meet,
+  Telegram, Slack or another call app starts a call.
+- **Share with team:** the two-people button on a meeting moves it into the team Context and pushes it.
+- Notes open in Obsidian when they're inside a vault.
 - Spanish goes to Whisper (Parakeet drifts into English). Audio is deleted after processing by default.
 - Upstream auto-updates are off, so the stock OpenOats doesn't replace this build.
 
@@ -30,8 +35,9 @@ built on your Mac; to update, `git pull` and run the script again.
 
 1. Allow **Microphone** and **System Audio Recording** when asked.
 2. For dictation, allow OpenOats in **System Settings → Privacy & Security → Accessibility** (needed to paste).
-3. Clone the team meetings repo, e.g. `git clone git@github.com:<org>/team-meetings.git ~/Documents/team-meetings`.
-   Your git must be able to push to it without a prompt (SSH key or `gh auth login`).
+3. Ask for access to [fynex-ai/team-meetings](https://github.com/fynex-ai/team-meetings) (private), then clone it,
+   e.g. `git clone https://github.com/fynex-ai/team-meetings.git ~/Documents/team-meetings` (inside your Obsidian
+   vault if you use one). Your git must be able to push to it without a prompt (`gh auth login` or an SSH key).
 4. **Settings → Contexts:** set **Your name**; add the team Context, turn on **Team Context**, choose
    `meetings/` in your clone as its folder, and add calendar keywords. Add your own private Contexts as you like.
 5. **Settings → AI:** choose a Notes backend (e.g. Anthropic with your key) for summaries, decisions and action items.

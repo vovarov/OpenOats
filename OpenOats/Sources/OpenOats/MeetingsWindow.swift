@@ -53,6 +53,7 @@ struct MeetingsWindow: View {
                 if !entries.isEmpty { Text("\(entries.count)").font(Theme.meta).monospacedDigit().foregroundStyle(Theme.ink3) }
             }
             .padding(.horizontal, Theme.s5).padding(.top, 44).padding(.bottom, Theme.s3)
+            recordBar.padding(.horizontal, Theme.s5).padding(.bottom, Theme.s3)
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2, pinnedViews: .sectionHeaders) {
@@ -90,6 +91,29 @@ struct MeetingsWindow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("meetings.list")
+    }
+
+    /// New recording (or Stop while recording), and the Context it goes to.
+    private var recordBar: some View {
+        VStack(alignment: .leading, spacing: Theme.s2) {
+            if model.recorder == nil {
+                Button { model.start() } label: { Label("New recording", systemImage: "record.circle").frame(maxWidth: .infinity) }
+                    .buttonStyle(PillButtonStyle(tint: Theme.recording))
+                    .keyboardShortcut("n", modifiers: .command)
+                    .accessibilityIdentifier("meetings.newRecording")
+            } else {
+                Button { model.stop() } label: { Label("Stop recording", systemImage: "stop.circle").frame(maxWidth: .infinity) }
+                    .buttonStyle(PillButtonStyle(tint: Theme.recording))
+            }
+            let contexts = model.settings.load().contexts
+            if !contexts.isEmpty {
+                Picker("Context", selection: $model.chosenContext) {
+                    Text("Auto (calendar, call app)").tag(String?.none)
+                    ForEach(contexts) { Text($0.shared ? "\($0.name) · team" : $0.name).tag(String?.some($0.id)) }
+                }
+                .font(Theme.meta)
+            }
+        }
     }
 
     private func row(_ entry: MeetingEntry, recent: Bool) -> some View {
@@ -149,7 +173,7 @@ struct MeetingsWindow: View {
         let busy = entry.isBusy
         Button("Rename…") { beginRename(entry) }.disabled(busy)
         Button("Copy") { Self.copy(file) }.disabled(file == nil)
-        Button("Open in Editor") { file.map { _ = NSWorkspace.shared.open($0) } }.disabled(file == nil)
+        Button("Open in Editor") { file.map(NoteOpener.open) }.disabled(file == nil)
         Button("Show in Finder") { file.map { NSWorkspace.shared.activateFileViewerSelecting([$0]) } }.disabled(file == nil)
         Button("Show Audio in Finder") { NSWorkspace.shared.activateFileViewerSelecting(audio) }.disabled(audio.isEmpty)
         Divider()
@@ -445,7 +469,8 @@ struct MeetingDetail<Actions: View>: View {
             .help("Copy the Meeting file").accessibilityLabel(copied ? "Copied" : "Copy the Meeting file")
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(entry.meetingFile == nil)
-            Button { entry.meetingFile.map { _ = NSWorkspace.shared.open($0) } } label: { Image(systemName: "square.and.pencil") }
+            shareButton
+            Button { entry.meetingFile.map(NoteOpener.open) } label: { Image(systemName: "square.and.pencil") }
                 .help("Open in Editor").accessibilityLabel("Open in Editor")
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(entry.meetingFile == nil)
@@ -458,6 +483,26 @@ struct MeetingDetail<Actions: View>: View {
         }
         .buttonStyle(QuietButtonStyle(square: true))
         .foregroundStyle(Theme.ink2)
+    }
+
+    /// Moves the Meeting into a team Context: its note is rewritten there, committed and pushed. Shows "Shared" once
+    /// it is in one. Hidden when no team Context is set up.
+    @ViewBuilder private var shareButton: some View {
+        let teams = settings.settings.contexts.filter(\.shared)
+        if let current = teams.first(where: { $0.id == entry.context }) {
+            Label("Shared · \(current.name)", systemImage: "person.2.fill").labelStyle(.titleAndIcon)
+                .font(Theme.meta).foregroundStyle(Theme.ink3).padding(.horizontal, Theme.s2)
+                .help("This Meeting is in the team repo.")
+        } else if !teams.isEmpty {
+            Menu {
+                ForEach(teams) { team in
+                    Button("Share to \(team.name)") { try? AppModel.shared.move(entry, to: team.id) }
+                }
+            } label: { Image(systemName: "person.2") }
+                .menuStyle(.button).menuIndicator(.hidden).fixedSize()
+                .help("Share with the team").accessibilityLabel("Share with the team")
+                .disabled(entry.folder == nil || entry.isBusy)
+        }
     }
 
     private func copyFile() {

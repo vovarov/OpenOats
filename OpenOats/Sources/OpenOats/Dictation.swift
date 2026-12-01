@@ -178,7 +178,47 @@ enum Paster {
     }
 }
 
-/// A small floating pill at the top of the screen while dictating. Never takes focus, so the paste lands where you were.
+/// Where the text cursor is, through Accessibility: the focused element's caret bounds, or the element's frame when the
+/// app doesn't report a caret. nil when nothing editable is focused. In Cocoa screen coordinates (origin bottom-left).
+enum FocusedInput {
+    private static let editableRoles: Set<String> = ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"]
+
+    static func caretRect() -> CGRect? {
+        guard AXIsProcessTrusted() else { return nil }
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.2)
+        guard let element: AXUIElement = attribute(system, "AXFocusedUIElement") else { return nil }
+        if let range: AXValue = attribute(element, "AXSelectedTextRange") {
+            var bounds: CFTypeRef?
+            if AXUIElementCopyParameterizedAttributeValue(element, "AXBoundsForRange" as CFString, range, &bounds) == .success,
+               let value = bounds, CFGetTypeID(value) == AXValueGetTypeID() {
+                var rect = CGRect.zero
+                if AXValueGetValue(value as! AXValue, .cgRect, &rect), rect.height > 0 { return cocoa(rect) }
+            }
+        }
+        guard let role: String = attribute(element, "AXRole"), editableRoles.contains(role),
+              let position: AXValue = attribute(element, "AXPosition"), let size: AXValue = attribute(element, "AXSize") else { return nil }
+        var point = CGPoint.zero, extent = CGSize.zero
+        AXValueGetValue(position, .cgPoint, &point)
+        AXValueGetValue(size, .cgSize, &extent)
+        // A tall text area: put the pill at its top-left rather than below the whole box.
+        return cocoa(CGRect(origin: point, size: CGSize(width: extent.width, height: min(extent.height, 24))))
+    }
+
+    private static func attribute<T>(_ element: AXUIElement, _ name: String) -> T? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success, let value else { return nil }
+        return value as? T
+    }
+
+    /// Accessibility rects are top-left based on the primary screen; AppKit's are bottom-left.
+    private static func cocoa(_ rect: CGRect) -> CGRect {
+        let height = NSScreen.screens.first?.frame.height ?? 0
+        return CGRect(x: rect.minX, y: height - rect.maxY, width: rect.width, height: rect.height)
+    }
+}
+
+/// A small floating pill near the text cursor (or at the top of the screen) while dictating. Never takes focus, so the paste lands where you were.
 @MainActor
 final class DictationIndicator {
     private let panel: NSPanel
@@ -195,10 +235,20 @@ final class DictationIndicator {
         panel.contentView = NSHostingView(rootView: DictationPill(dictation: dictation))
     }
 
+    /// Next to the text cursor of the focused input, so you see where the text will go; at the top of the screen when
+    /// no input is focused (or Accessibility isn't allowed yet).
     func show() {
-        if let screen = NSScreen.main {
+        let size = panel.frame.size
+        if let caret = FocusedInput.caretRect(), let screen = NSScreen.screens.first(where: { $0.frame.intersects(caret) }) {
+            let visible = screen.visibleFrame
+            var origin = NSPoint(x: caret.minX, y: caret.minY - size.height - 6) // just below the caret
+            if origin.y < visible.minY { origin.y = caret.maxY + 6 } // no room below: above it
+            origin.x = min(max(origin.x, visible.minX + 8), visible.maxX - size.width - 8)
+            origin.y = min(max(origin.y, visible.minY + 8), visible.maxY - size.height - 8)
+            panel.setFrameOrigin(origin)
+        } else if let screen = NSScreen.main {
             let frame = screen.visibleFrame
-            panel.setFrameOrigin(NSPoint(x: frame.midX - panel.frame.width / 2, y: frame.maxY - panel.frame.height - 12))
+            panel.setFrameOrigin(NSPoint(x: frame.midX - size.width / 2, y: frame.maxY - size.height - 12))
         }
         panel.orderFrontRegardless()
     }

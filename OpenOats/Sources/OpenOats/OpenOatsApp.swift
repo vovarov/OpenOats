@@ -107,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         HotkeyMonitor.register(Hotkey.saved)
         HotkeyMonitor.register(Hotkey.dictation, for: .dictation)
         Updater.shared.start()
+        MenuBarClicks.install()
     }
 
     @MainActor func applicationWillTerminate(_ notification: Notification) {
@@ -174,7 +175,13 @@ enum CallPrompt {
         }))
     }
 
-    static func post(_ call: CallApp) {
+    /// Shows the call-detected window; the notification is the fallback when the window can't show (no bundle).
+    @MainActor static func post(_ call: CallApp) {
+        guard Bundle.main.bundleIdentifier != nil else { return }
+        CallPromptPanel.shared.show(call)
+    }
+
+    static func postNotification(_ call: CallApp) {
         guard Bundle.main.bundleIdentifier != nil else { return }
         let content = UNMutableNotificationContent()
         content.title = "Record this meeting?"
@@ -184,8 +191,9 @@ enum CallPrompt {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "call.\(call.id)", content: content, trigger: nil))
     }
 
-    static func withdraw(_ calls: [CallApp]) {
+    @MainActor static func withdraw(_ calls: [CallApp]) {
         guard Bundle.main.bundleIdentifier != nil, !calls.isEmpty else { return }
+        CallPromptPanel.shared.hide(calls)
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: calls.map { "call.\($0.id)" })
     }
 }

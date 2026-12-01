@@ -9,16 +9,16 @@ import Testing
     func quiet(_ seconds: Double) -> [Float] { [Float](repeating: 0, count: Int(seconds * 16_000)) }
 
     @Test func waitsForAFewSecondsAndAPause() {
-        #expect(LiveChunker.cut((tone(1.5) + quiet(1))[...], final: false) == nil) // under 3 s: too short yet
+        #expect(LiveChunker.cut((tone(0.6) + quiet(0.5))[...], final: false) == nil) // under 1.5 s: too short yet
         #expect(LiveChunker.cut(tone(5)[...], final: false) == nil) // still talking
-        let speech = tone(4) + quiet(0.6)
+        let speech = tone(2) + quiet(0.5)
         #expect(LiveChunker.cut(speech[...], final: false) == speech.count)
     }
 
     @Test func longSpeechIsCutAtItsQuietestMomentAndTheRestWhenRecordingEnds() throws {
-        let audio = tone(6) + quiet(0.5) + tone(7) // 13.5 s, no pause at the end
+        let audio = tone(4) + quiet(0.5) + tone(4.5) // 9 s, no pause at the end
         let cut = try #require(LiveChunker.cut(audio[...], final: false))
-        #expect(abs(cut - Int(6.25 * 16_000)) <= rate / 10) // inside the gap
+        #expect(abs(cut - Int(4.25 * 16_000)) <= rate / 10) // inside the gap
         #expect(LiveChunker.cut(audio[cut...], final: false) == nil)
         #expect(LiveChunker.cut(audio[cut...], final: true) == audio.count - cut)
         #expect(LiveChunker.cut([][...], final: true) == nil)
@@ -56,5 +56,25 @@ import Testing
             LiveLine(track: "mic", start: 15, end: 17, text: "Great, what about pricing?"),
         ]
         #expect(lines.withoutEchoes.map(\.text) == ["Hi everyone", "We shipped the integration last week", "Great, what about pricing?"])
+    }
+
+    @Test func partialsShowBesideFinalLinesAndEchoPartialsAreHidden() {
+        let finals = [LiveLine(track: "system", start: 10, end: 13, text: "We shipped the integration last week")]
+        let partials = [
+            LiveLine(track: "mic", start: 10.3, end: 12, text: "we shipped the integration", partial: true), // echo
+            LiveLine(track: "system", start: 14, end: 15, text: "And the next", partial: true),
+        ]
+        let shown = finals.withPartials(partials)
+        #expect(shown.map(\.text) == ["We shipped the integration last week", "And the next"])
+        #expect(shown.last?.partial == true)
+    }
+
+    @Test func topicsTranscriptUsesFinalLinesWithYouAndThem() {
+        let lines = [
+            LiveLine(track: "mic", start: 2, end: 4, text: "Hi"),
+            LiveLine(track: "system", start: 65, end: 67, text: "Pricing next"),
+            LiveLine(track: "mic", start: 70, end: 71, text: "and then", partial: true),
+        ]
+        #expect(LiveTopics.transcript(lines) == "[00:02] You: Hi\n[01:05] Them: Pricing next")
     }
 }

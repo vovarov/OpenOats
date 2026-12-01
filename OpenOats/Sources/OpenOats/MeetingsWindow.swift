@@ -452,6 +452,8 @@ struct MeetingDetail<Actions: View>: View {
                         Spacer()
                     }
                 }
+                LiveTopicsBox(topics: live.meetingID == entry.id ? live.topics : nil, updating: live.topicsUpdating,
+                              available: live.hasSummarizer)
                 LiveTranscriptView(lines: liveLines, waiting: entry.state == .recording)
             }
         } else {

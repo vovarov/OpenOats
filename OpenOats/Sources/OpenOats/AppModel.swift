@@ -213,7 +213,10 @@ final class AppModel: ObservableObject {
             // `OATS_FAKE_CAPTURE=1` (UI smoke suite): a test tone instead of the mic and system audio.
             let source: any CaptureSource = ProcessInfo.processInfo.environment["OATS_FAKE_CAPTURE"] == "1" ? ToneSource()
                 : LiveCapture { problem in Task { @MainActor in Notifier.post("Recording problem", "\(problem)") } }
+            // With the live transcript on, flush tracks every 0.5 s (not 2 s) so the words reach it sooner.
+            let live = settings.load().liveTranscript
             recorder = try Recorder.start(store: store, source: source, language: settings.load().meetingLanguage,
+                                          flushInterval: live ? 0.5 : 2,
                                           onEvent: { event in Task { @MainActor in AppModel.shared.handle(event) } })
             startedAt = Date()
             CallPrompt.withdraw(calls)

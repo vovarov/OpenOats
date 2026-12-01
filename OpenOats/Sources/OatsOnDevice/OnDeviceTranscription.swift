@@ -174,7 +174,11 @@ public final class OnDeviceTranscription: TranscriptionBackend, @unchecked Senda
             }
         }
         if let current { out.append(current) }
-        return out.map { TimedSegment(start: $0.start, end: $0.end, text: $0.text.trimmingCharacters(in: .whitespaces)) }
+        // `<unk>` is Parakeet's unknown-token marker; it sometimes leaks into the text mid-word ("Ч<unk>"). Drop it.
+        return out.map {
+            let text = $0.text.replacingOccurrences(of: "<unk>", with: "").replacingOccurrences(of: "  ", with: " ")
+            return TimedSegment(start: $0.start, end: $0.end, text: text.trimmingCharacters(in: .whitespaces))
+        }
             .filter { !$0.text.isEmpty }
     }
 }

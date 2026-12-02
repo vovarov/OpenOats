@@ -80,6 +80,10 @@ private struct ContextSection: View {
                 .fixedSize()
             }
             ListField(title: "Vocabulary", items: $context.vocabulary, prompt: "added to the global vocabulary")
+            ListField(title: "GitHub repos", items: $context.githubRepos, prompt: "owner/name, e.g. fynex-ai/fynex-agent")
+            if !context.githubRepos.isEmpty {
+                ListField(title: "People on GitHub", items: $context.githubPeople, prompt: "Name=login, e.g. Rost=rostislavnagimov")
+            }
             DisclosureGroup("Notes prompt") {
                 Toggle("Use the global prompt", isOn: Binding { context.notesPrompt == nil } set: {
                     context.notesPrompt = $0 ? nil : (model.settings.notesPrompt ?? NotesWriter.defaultPrompt)

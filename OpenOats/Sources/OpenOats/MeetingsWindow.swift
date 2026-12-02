@@ -342,6 +342,11 @@ struct MeetingDetail<Actions: View>: View {
     @FocusState private var titleFocused: Bool
     @ObservedObject private var settings = SettingsModel.shared
     @ObservedObject private var live = LiveSession.shared
+    @State private var showingIssues = false
+    /// The Meeting's Context when it is set up for GitHub issues.
+    private var githubContext: MeetingContext? {
+        settings.settings.contexts.first { $0.id == entry.context && !$0.githubRepos.isEmpty }
+    }
 
     var body: some View {
         ScrollView {
@@ -499,6 +504,12 @@ struct MeetingDetail<Actions: View>: View {
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(entry.meetingFile == nil)
             shareButton
+            if let context = githubContext {
+                Button { showingIssues = true } label: { Image(systemName: "checklist") }
+                    .help("Create GitHub issues from this meeting's action items").accessibilityLabel("Create GitHub issues")
+                    .disabled(entry.meetingFile == nil || entry.isBusy)
+                    .sheet(isPresented: $showingIssues) { GitHubIssuesSheet(entry: entry, context: context) }
+            }
             Button { try? AppModel.shared.summarize(entry) } label: { Image(systemName: "sparkles") }
                 .help("Summarize with AI (title, summary, decisions, action items)").accessibilityLabel("Summarize")
                 .disabled(entry.folder == nil || entry.isBusy)

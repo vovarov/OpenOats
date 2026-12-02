@@ -20,6 +20,10 @@ public struct MeetingContext: Codable, Sendable, Equatable, Hashable, Identifiab
     /// A team Context: its notes folder is inside a git clone of the team's repo. Meeting files carry the recorder's
     /// name instead of "You", and each one is committed and pushed (TeamSync.swift).
     public var shared = false
+    /// GitHub repos (`owner/name`) this Context's action items can become issues in; empty = no GitHub button.
+    public var githubRepos: [String] = []
+    /// `Name=login` pairs: who is who on GitHub, for assigning issues to the owners named in a call.
+    public var githubPeople: [String] = []
 
     public init(id: String = UUID().uuidString, name: String, notesFolder: URL? = nil, language: String? = nil,
                 notesPrompt: String? = nil, vocabulary: [String] = [], titleKeywords: [String] = [], callApps: [String] = [],
@@ -46,6 +50,8 @@ public struct MeetingContext: Codable, Sendable, Equatable, Hashable, Identifiab
         titleKeywords = try c.decodeIfPresent([String].self, forKey: .titleKeywords) ?? []
         callApps = try c.decodeIfPresent([String].self, forKey: .callApps) ?? []
         shared = try c.decodeIfPresent(Bool.self, forKey: .shared) ?? false
+        githubRepos = try c.decodeIfPresent([String].self, forKey: .githubRepos) ?? []
+        githubPeople = try c.decodeIfPresent([String].self, forKey: .githubPeople) ?? []
     }
 
     /// True when the calendar title contains one of the keywords, or the Call's app is one of `callApps`.
